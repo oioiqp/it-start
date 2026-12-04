@@ -132,15 +132,17 @@ export async function fetchInternshipsFromSupabase(): Promise<Internship[] | nul
 
         const urlKey = directApplyUrl.toLowerCase();
         const titleKey = `${item.company}_${item.title}`.toLowerCase().replace(/\s+/g, ' ').trim();
-        if (seenUrls.has(urlKey) || seenTitles.has(titleKey)) continue;
-        seenUrls.add(urlKey);
+        const isTgPostUrl = /^https?:\/\/t\.me\/[a-z0-9_]+\/\d+$/i.test(urlKey);
+        const dedupeUrlKey = isTgPostUrl ? `${urlKey}::${titleKey}` : urlKey;
+        if (seenUrls.has(dedupeUrlKey) || seenTitles.has(titleKey)) continue;
+        seenUrls.add(dedupeUrlKey);
         seenTitles.add(titleKey);
 
         const rawSourceName = String(item.source_name || item.source_channel || '').trim();
         const isTgSource =
           item.source_type === 'telegram' ||
           directApplyUrl.includes('t.me/') ||
-          rawSourceName.startsWith('@');
+          /^@[a-zA-Z0-9_]+\/\d+$/.test(rawSourceName);
         const derivedSourceType: 'telegram' | 'portal' = isTgSource ? 'telegram' : 'portal';
         const parsedTg = parseTelegramSource(rawSourceName, item.company);
         const sourceChannel = isTgSource

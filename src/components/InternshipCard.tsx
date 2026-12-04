@@ -3,7 +3,7 @@ import {
   MapPin,
   Sparkles,
   ExternalLink,
-  Bot,
+  Send,
   GraduationCap,
   Globe,
   Home,
@@ -305,6 +305,15 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
               </span>
               {renderFormatBadge()}
               {renderRecruitmentChip()}
+              {(internship.sourceType === 'telegram' || Boolean(internship.sourcePostUrl)) && (
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/10 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300 shrink-0"
+                  title={`Спарсено из Telegram-канала ${internship.sourceChannel || ''}`}
+                >
+                  <Send className="w-2.5 h-2.5 shrink-0" />
+                  <span>Telegram</span>
+                </span>
+              )}
               <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0 ml-0.5">
                 <Calendar className="w-3 h-3 opacity-60 shrink-0" />
                 <span>{publishedDateText}</span>
@@ -461,7 +470,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors truncate max-w-[140px]"
                       title={`Перейти в Telegram-канал / группу: ${src.officialChannelHandle}`}
                     >
-                      <Bot className="w-3.5 h-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
+                      <Send className="w-3 h-3 shrink-0 text-sky-600 dark:text-sky-400" />
                       <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
                         {src.officialChannelHandle}
                       </span>

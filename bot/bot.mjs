@@ -1387,10 +1387,22 @@ export const ALL_TARGET_TG_CHANNELS = [
   { handle: '@ozoncamp', companyId: 'ozon', company: 'Ozon Tech', name: 'Ozon Camp & Стажировки', category: 'Стажировки в Ozon Tech', url: 'https://t.me/ozoncamp' },
   { handle: '@ozon_tech', companyId: 'ozon', company: 'Ozon Tech', name: 'Ozon Tech', category: 'Инженерный канал Ozon Tech', url: 'https://t.me/ozon_tech' },
   { handle: '@tbank_team', companyId: 'tbank', company: 'Т-Банк', name: 'Работа в Т-Банке', category: 'Стажировки и карьера в Т-Банке', url: 'https://t.me/tbank_team' },
+  { handle: '@tbank_education', companyId: 'tbank', company: 'Т-Банк', name: 'Т-Образование (Т-Банк)', category: 'Официальный образовательный канал Т-Банка', url: 'https://t.me/tbank_education' },
+  { handle: '@t_tech', companyId: 'tbank', company: 'Т-Банк', name: 'Т-Технологии', category: 'Инженерный канал Т-Банка', url: 'https://t.me/t_tech' },
   { handle: '@t1career', companyId: 't1', company: 'Холдинг Т1', name: 'Команда T1', category: 'Интенсивы и карьера в Т1', url: 'https://t.me/t1career' },
   { handle: '@KonturTech', companyId: 'kontur', company: 'СКБ Контур', name: 'Технологии в Контуре', category: 'Контур.Старт & Junior IT', url: 'https://t.me/KonturTech' },
+  { handle: '@kontur_student', companyId: 'kontur', company: 'СКБ Контур', name: 'Контур.Студент', category: 'Официальный студенческий канал Контура', url: 'https://t.me/kontur_student' },
   { handle: '@Life_in_Directum', companyId: 'directum', company: 'Directum', name: 'Жизнь в Directum (Ижевск)', category: 'Разработка Directum RX в Ижевске', url: 'https://t.me/Life_in_Directum' },
   { handle: '@yandex_intern', companyId: 'yandex', company: 'Яндекс', name: 'Яндекс для стажёров', category: 'Young Con & Интерны', url: 'https://t.me/yandex_intern' },
+  { handle: '@Young_and_Yandex', companyId: 'yandex', company: 'Яндекс', name: 'Young&&Yandex', category: 'Официальный канал стажировок и образования Яндекса', url: 'https://t.me/Young_and_Yandex' },
+  { handle: '@ozon_bank_intern', companyId: 'ozon', company: 'Ozon Банк', name: 'Стажировки Ozon Банк', category: 'Официальные финтех-стажировки Ozon Банка', url: 'https://t.me/ozon_bank_intern' },
+  { handle: '@AvitoTech', companyId: 'avito', company: 'Avito Tech', name: 'AvitoTech', category: 'Официальный инженерный канал Авито (буткемпы и стажировки)', url: 'https://t.me/AvitoTech' },
+  { handle: '@alfafuture', companyId: 'alfa', company: 'Альфа-Банк', name: 'Альфа-Будущее', category: 'Официальные стажировки Альфа-Банка для студентов', url: 'https://t.me/alfafuture' },
+  { handle: '@alfabank_career', companyId: 'alfa', company: 'Альфа-Банк', name: 'Карьера в Альфа-Банке', category: 'Официальный карьерный канал Альфа-Банка', url: 'https://t.me/alfabank_career' },
+  { handle: '@vkjobs', companyId: 'vk', company: 'VK (ВКонтакте)', name: 'VK Team', category: 'Официальный карьерный канал VK', url: 'https://t.me/vkjobs' },
+  { handle: '@vtb_career', companyId: 'vtb', company: 'ВТБ', name: 'Карьера в ВТБ', category: 'Официальный карьерный канал ВТБ', url: 'https://t.me/vtb_career' },
+  { handle: '@kaspersky_career', companyId: 'kaspersky', company: 'Лаборатория Касперского', name: 'Карьера в Kaspersky (SafeBoard)', category: 'Стажировки SafeBoard и вакансии Kaspersky', url: 'https://t.me/kaspersky_career' },
+  { handle: '@changellenge', companyId: 'aggregator', company: 'Changellenge', name: 'Changellenge >>', category: 'Подборки стажировок Сбер, Альфа-Банк, X5, Т-Банк', url: 'https://t.me/changellenge' },
 ];
 
 // Target career websites and employer open portals
@@ -2593,6 +2605,18 @@ export const AGGREGATOR_TG_HANDLES = new Set([
   'myresume_ru',
   'itjobsfeed',
   'yotolabqa',
+  'changellenge',
+  'alfafuture',
+  'alfabank_career',
+  'ozon_bank_intern',
+  'tbank_education',
+  't_tech',
+  'young_and_yandex',
+  'avitotech',
+  'kontur_student',
+  'vkjobs',
+  'vtb_career',
+  'kaspersky_career',
 ]);
 
 export function parseTelegramSource(rawSource = '', companyName = '') {
@@ -2753,7 +2777,17 @@ export function isStrictVacancyPost(title = '', text = '') {
     'доля доступных файлов', 'доступ к файлам', 'работают все базовые функции диска',
     'сбой в работе', 'восстановление сервиса',
     'научу собирать', 'чат-ботов по шаблону', 'как пазлы', 'заработал 9 000',
-    'трафик-менеджер', 'арбитражн', 'рецепты успеха', 'откладываете ли вы деньги'
+    'трафик-менеджер', 'арбитражн', 'рецепты успеха', 'откладываете ли вы деньги',
+    'планировки офисов', 'архитектурную документацию', 'яндекс лицей',
+    'для школьников', 'школьников', 'олимпиад', 'экскурси', 'лекторий',
+    'хакатон', 'день карьеры', 'карьерный марафон', 'карьерный форум',
+    'стипенди', 'кружоч', 'составить резюме', 'сопроводительное письмо',
+    'инвестиционных кредитов', 'продаж банковских', 'банковских продуктов',
+    'представителем', 'контактного центра', 'аудиторских услуг', 'налогового',
+    'риск-менеджер', 'бренд-маркетинг', 'расследований мошеннич',
+    'стать участником квиза', 'мини-квиз', 'помогает стажёрам', 'меняешь направление',
+    'тест на знание синтаксиса', 'doors.close', 'прокачивают скиллы', 'прошёл четырёхдневный',
+    'добавить в закладки', 'keynote', 'статьи с хабра', 'лучшие тексты за'
   ];
 
   for (const stop of stopWords) {
@@ -2779,7 +2813,7 @@ export function isStrictVacancyPost(title = '', text = '') {
     'супервайзер', 'оператор ввода',
     'ux/ui', 'ui/ux', 'веб-дизайнер', 'графический дизайнер', 'продуктовый дизайнер', 'гейм-дизайнер',
     'партнерств', 'partnerships', 'аккаунт-менеджер',
-    'рекрутер', 'recruitment', 'подбор персонала', 'ресёрчер', 'ресечер', 'hr-', 'hr ',
+    'рекрутер', 'recruitment', 'подбор персонала', 'ресёрчер', 'ресечер', 'hr-', 'hr ', 'pr-', 'pr ',
     'администратор', 'офис-менеджер', 'дежурной смены', 'дежурн',
     'модератор', 'модерация', 'фрод-мониторинг', 'фрод', 'антифрод',
     'недвижимост', 'риск-менеджер', 'риск менеджер',
@@ -2824,21 +2858,23 @@ export function isStrictVacancyPost(title = '', text = '') {
 
   // 4. Must indicate IT / engineering direction or technical skills
   const techKeywords = [
-    'разработчик', 'developer', 'инженер', 'engineer',
-    'программист', 'тестиров', 'qa', 'devops', 'sre',
+    'разработчик', 'разработка', 'разработки', 'developer', 'инженер', 'engineer',
+    'программист', 'тестиров', 'тестирование', 'qa', 'devops', 'sre',
     'frontend', 'фронтенд', 'backend', 'бэкенд', 'fullstack',
     'python', 'java', 'c#', '.net', 'golang', 'go', 'react', 'vue', 'angular',
     'javascript', 'typescript', 'sql', 'postgresql', 'docker', 'kubernetes',
     'android', 'ios', 'kotlin', 'swift', 'data science', 'ml', 'machine learning',
     'data analyst', 'аналитик данных', 'продуктовый аналитик', 'системный аналитик',
-    'data engineer', 'инженер данных', 'flutter', 'nlp', 'prompt'
+    'data engineer', 'инженер данных', 'flutter', 'nlp', 'prompt',
+    'цифровизац', 'ботов', 'виртуальных ассистентов', 'цифровых валют'
   ];
   if (!techKeywords.some((k) => combined.includes(k))) return false;
 
   // 5. Must indicate trainee / junior / internship program
   const roleKeywords = [
-    'стаж', 'стажировк', 'intern', 'trainee',
+    'стаж', 'стажировк', 'стажер-', 'стажёр-', 'intern', 'trainee',
     'junior', 'джуниор', 'джун', 'младш',
+    'bootcamp', 'буткемп', 'разработчика интерфейсов',
     'открытая школа', 'школа разработк', 'контур.старт', 'контур старт',
     'ozon camp', 'sberseasons', 'авито старт', 'avito start', 'young con',
     'для студентов', 'студенческая практика', 'практикант'
@@ -3053,9 +3089,11 @@ function getNextJan31Iso() {
   return candidate.toISOString();
 }
 
-function detectDeadlineFromText(text = '') {
+function detectDeadlineFromText(text = '', publishedAt = null) {
   const norm = String(text || '').replace(/&nbsp;/g, ' ').toLowerCase();
-  const m = norm.match(/(?:при[её]м\s+заявок|набор|дедлайн|заполните\s+форму(?:\s+ниже)?|до)\s+(\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря))/i);
+  const m = norm.match(
+    /(?:с\s+\d{1,2}\s+по|при[её]м\s+заявок(?:\s+открыт)?\s+(?:с\s+\d{1,2}\s+по|до)|набор\s+до|дедлайн\s+до|заполните\s+форму(?:\s+ниже)?\s+до|пода(?:ть|йте)\s+заявк[уи]\s+до|жд[её]м\s+(?:твою\s+)?заявк[уи]\s+до|до|по)\s+(\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря))/i
+  );
   if (m) {
     const MONTHS = {
       января: 0, февраля: 1, марта: 2, апреля: 3, мая: 4, июня: 5,
@@ -3065,15 +3103,19 @@ function detectDeadlineFromText(text = '') {
     const day = parseInt(parts[0], 10);
     const month = MONTHS[parts[1]];
     if (!isNaN(day) && month !== undefined) {
-      const now = new Date();
-      let year = now.getFullYear();
-      let candidate = new Date(Date.UTC(year, month, day, 20, 59, 59));
-      if (candidate.getTime() < now.getTime() - 86400000) {
+      const pubDate = publishedAt ? new Date(publishedAt) : new Date();
+      const baseDate = isNaN(pubDate.getTime()) ? new Date() : pubDate;
+      let year = baseDate.getFullYear();
+      if (baseDate.getMonth() - month > 6) {
         year += 1;
-        candidate = new Date(Date.UTC(year, month, day, 20, 59, 59));
+      } else if (month - baseDate.getMonth() > 6) {
+        year -= 1;
       }
+      const candidate = new Date(Date.UTC(year, month, day, 20, 59, 59));
+      const isExpired = candidate.getTime() < Date.now() - 86400000;
       const deadlineText = `до ${day} ${parts[1]}`;
       return {
+        isExpired,
         recruitmentType: 'scheduled',
         applicationDeadline: deadlineText,
         deadlineNote: `Приём заявок ${deadlineText}`,
@@ -3082,41 +3124,105 @@ function detectDeadlineFromText(text = '') {
     }
   }
   return {
+    isExpired: false,
     recruitmentType: 'constant',
     applicationDeadline: 'Круглый год',
     deadlineNote: 'Постоянный круглогодичный набор',
   };
 }
 
+function normalizeKnownCompanyName(rawCompany, fallback = 'IT-Компания') {
+  const c = String(rawCompany || '').trim();
+  if (!c) return fallback;
+  const compObj = findCompanyByQuery(c);
+  if (compObj) return compObj.name;
+  const low = c.toLowerCase();
+  if (low.includes('альфа-банк') || low.includes('альфа банк') || low === 'альфа' || low === 'альфе') return 'Альфа-Банк';
+  if (low.includes('ozon банк') || low.includes('озон банк')) return 'Ozon Банк';
+  if (low.includes('втб')) return 'ВТБ';
+  if (low.includes('касперск') || low.includes('kaspersky')) return 'Лаборатория Касперского';
+  if (low.includes('мтс')) return 'МТС';
+  if (low === 'х5' || low === 'x5' || low.includes('x5 tech')) return 'X5 Tech';
+  return c;
+}
+
 /**
  * Parse public Telegram channel web preview (https://t.me/s/<channel>)
- * Supports BOTH digest posts (multiple vacancy anchors inside one post) AND single vacancy posts.
+ * Supports BOTH digest posts (multiple vacancy anchors inside one post) AND single vacancy posts,
+ * including official company channels with shortlinks and Changellenge.
  */
 export async function parseChannelPosts(channelHandle, companyInfo) {
   try {
     const cleanHandle = channelHandle.replace(/^@/, '');
-    const url = `https://t.me/s/${cleanHandle}`;
-    const res = await fetch(url, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'ru,en;q=0.9',
-      },
-      signal: AbortSignal.timeout(6000),
-    });
+    const isOfficialChannel = Boolean(companyInfo?.id && companyInfo.id !== 'aggregator');
+    const maxPages = isOfficialChannel ? 2 : 1;
+    const maxAgeMs = 45 * 24 * 60 * 60 * 1000;
+    const allPostBlocks = [];
+    let nextUrl = `https://t.me/s/${cleanHandle}`;
 
-    if (!res.ok) return [];
+    for (let page = 0; page < maxPages && nextUrl; page++) {
+      let res;
+      try {
+        res = await fetch(nextUrl, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'ru,en;q=0.9',
+          },
+          signal: AbortSignal.timeout(9000),
+        });
+      } catch (fetchErr) {
+        if (String(fetchErr?.message || '').toLowerCase().includes('abort') || String(fetchErr?.message || '').toLowerCase().includes('timeout')) {
+          await new Promise((r) => setTimeout(r, 400));
+          res = await fetch(nextUrl, {
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+              Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+              'Accept-Language': 'ru,en;q=0.9',
+            },
+            signal: AbortSignal.timeout(10000),
+          });
+        } else {
+          throw fetchErr;
+        }
+      }
 
-    const html = await res.text();
-    if (!html.includes('data-post=')) return [];
+      if (!res.ok) break;
+      const html = await res.text();
+      if (!html.includes('data-post=')) break;
+
+      const pageBlocks = html.split(/<div class="tgme_widget_message\b/i).slice(1);
+      if (pageBlocks.length === 0) break;
+      allPostBlocks.push(...pageBlocks);
+
+      let minPostId = Infinity;
+      let oldestPubTime = Infinity;
+      for (const blk of pageBlocks) {
+        const slugM = blk.match(/data-post="([^"]+)"/);
+        const idNum = parseInt(slugM?.[1]?.split('/')[1] || '0', 10);
+        if (idNum > 0 && idNum < minPostId) minPostId = idNum;
+        const dtM = blk.match(/<time datetime="([^"]+)"/);
+        if (dtM) {
+          const t = new Date(dtM[1]).getTime();
+          if (!isNaN(t) && t < oldestPubTime) oldestPubTime = t;
+        }
+      }
+
+      if (isOfficialChannel && isFinite(minPostId) && minPostId > 1 && Date.now() - oldestPubTime < 35 * 86400000) {
+        nextUrl = `https://t.me/s/${cleanHandle}?before=${minPostId}`;
+      } else {
+        nextUrl = null;
+      }
+    }
+
+    if (allPostBlocks.length === 0) return [];
 
     const posts = [];
-    const postBlocks = html.split(/<div class="tgme_widget_message\b/i);
-    const maxAgeMs = 45 * 24 * 60 * 60 * 1000;
+    const seenSlugs = new Set();
 
-    for (let i = 1; i < postBlocks.length; i++) {
-      const block = postBlocks[i];
+    for (const block of allPostBlocks) {
       const postSlugMatch = block.match(/data-post="([^"]+)"/);
       const textMatch = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
       const timeMatch = block.match(/<time datetime="([^"]+)"/);
@@ -3124,6 +3230,10 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
       if (!postSlugMatch || !textMatch) continue;
 
       const postSlug = postSlugMatch[1];
+      if (seenSlugs.has(postSlug)) continue;
+      seenSlugs.add(postSlug);
+
+      const postIdNum = postSlug.split('/')[1] || String(posts.length);
       const publishedAt = timeMatch ? timeMatch[1] : new Date().toISOString();
 
       // Skip posts older than 45 days to guarantee freshness
@@ -3136,32 +3246,75 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
       const text = rawHtmlText
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/g, ' ')
         .replace(/&quot;/g, '"')
         .replace(/&amp;/g, '&')
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
+        .replace(/&#33;/g, '!')
+        .replace(/&#39;/g, "'")
         .replace(/&#x([0-9a-fA-F]+);/g, (_, code) => String.fromCharCode(parseInt(code, 16)))
         .trim();
 
       const textLower = text.toLowerCase();
       const postUrl = `https://t.me/${postSlug}`;
+      const deadlineMeta = detectDeadlineFromText(text, publishedAt);
+      if (deadlineMeta.isExpired) continue;
+      const { isExpired: _ignoredExpired, ...cleanDeadlineMeta } = deadlineMeta;
 
       // Collect ALL concrete job board anchors inside this post
       const anchorMatches = [...rawHtmlText.matchAll(/<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
       const directJobAnchors = [];
+      const namedVacancyAnchors = [];
+      const genericCtaWords = [
+        'подробнее', 'откликнуться', 'подать заявку', 'читать', 'сайт', 'канал',
+        'вконтакте', 'max', 'регистрацию', 'выбрать стажировку', 'проверенные вакансии',
+        'зарегистрироваться', 'на сайте'
+      ];
+
       for (const m of anchorMatches) {
-        const directUrl = normalizeDirectJobHref(m[1]);
-        if (!directUrl) continue;
+        const rawHref = m[1].replace(/&amp;/g, '&').trim();
         const anchorText = m[2]
           .replace(/<[^>]+>/g, '')
+          .replace(/&nbsp;/g, ' ')
           .replace(/&quot;/g, '"')
           .replace(/&amp;/g, '&')
+          .replace(/&#33;/g, '!')
+          .replace(/&#39;/g, "'")
           .replace(/\s+/g, ' ')
           .trim();
-        directJobAnchors.push({ url: directUrl, text: anchorText });
+
+        const directUrl = normalizeDirectJobHref(rawHref);
+        if (directUrl) {
+          directJobAnchors.push({ url: directUrl, text: anchorText });
+          continue;
+        }
+
+        // Collect named vacancy links in official company channels & changellenge (shortlinks / internal portals)
+        const postLooksLikeVacancies = /(стажир|стаж[её]р|ваканс|отклик|резюме|junior|intern|trainee)/i.test(textLower);
+        if (
+          postLooksLikeVacancies &&
+          (isOfficialChannel || cleanHandle.toLowerCase() === 'changellenge') &&
+          /^https?:\/\//i.test(rawHref) &&
+          !rawHref.includes('?q=') &&
+          !rawHref.includes('t.me/addlist') &&
+          !/(habr\.com\/ru\/|youtube\.com|youtu\.be|vkvideo\.ru|\/articles\/|\/blog\/)/i.test(rawHref) &&
+          !rawHref.toLowerCase().includes(`t.me/${cleanHandle.toLowerCase()}`) &&
+          anchorText.length >= 10 &&
+          anchorText.length <= 130 &&
+          !anchorText.startsWith('@')
+        ) {
+          const aLow = anchorText.toLowerCase();
+          if (
+            !genericCtaWords.some((cta) => aLow === cta) &&
+            /(стаж[её]р|junior|intern|trainee|младш|разработчик|аналитик|тестировщик|qa|devops|data scientist|ml|nlp|инженер)/i.test(aLow)
+          ) {
+            namedVacancyAnchors.push({ url: rawHref, text: anchorText });
+          }
+        }
       }
 
-      // A) DIGEST POST: 2+ direct vacancy links in a single message
+      // A) DIGEST POST: 2+ direct job board vacancy links in a single message
       if (directJobAnchors.length >= 2) {
         let digestFormat = 'Удаленно';
         if (textLower.includes('в офис')) digestFormat = 'Офис';
@@ -3182,7 +3335,7 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
 
           const { directionId, subTrackId } = detectVacancyTrack(cleanTitle, contextText);
           const compObj = findCompanyByQuery(parsedCompany);
-          const companyName = compObj ? compObj.name : parsedCompany;
+          const companyName = compObj ? compObj.name : normalizeKnownCompanyName(parsedCompany);
           const companyId = compObj ? compObj.id : (companyInfo.id || 'aggregator');
           const urlSlugId = anchor.url.replace(/^https?:\/\//, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 
@@ -3206,8 +3359,103 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
             description: `Вакансия из Telegram-канала @${cleanHandle}: ${cleanTitle} (${companyName}).`,
             tags: [companyName, subTrackId.toUpperCase(), 'Telegram', 'Стажировка'],
             sourceType: 'telegram',
-            recruitmentType: 'constant',
-            applicationDeadline: 'Круглый год',
+            ...cleanDeadlineMeta,
+            isActive: true,
+          });
+        }
+        continue;
+      }
+
+      // A2) OFFICIAL DIGEST POST / CHANGELLENGE: 2+ named vacancy anchors with shortlinks -> link straight to Telegram post
+      if (namedVacancyAnchors.length >= 2) {
+        const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+        let anchorIdx = 0;
+
+        for (const anchor of namedVacancyAnchors) {
+          const cleanAnchorTitle = anchor.text.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
+          const { title: rawParsedTitle, company: parsedComp } = isOfficialChannel
+            ? { title: cleanAnchorTitle, company: companyInfo.name }
+            : extractTitleAndCompany(cleanAnchorTitle, 'IT-Компания');
+
+          const capitalizedTitle = rawParsedTitle
+            ? rawParsedTitle.charAt(0).toUpperCase() + rawParsedTitle.slice(1)
+            : cleanAnchorTitle;
+          const cleanTitle = capitalizedTitle.length > 78 ? capitalizedTitle.slice(0, 75) + '...' : capitalizedTitle;
+
+          // Isolate ONLY this item's lines without bleeding into the next vacancy anchor
+          const probe = cleanAnchorTitle.slice(0, 22).toLowerCase();
+          const startLineIdx = lines.findIndex((l) => l.toLowerCase().includes(probe));
+          const otherAnchorProbes = namedVacancyAnchors
+            .filter((a) => a !== anchor)
+            .map((a) => a.text.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim().slice(0, 18).toLowerCase())
+            .filter(Boolean);
+
+          const itemContextLines = [];
+          if (startLineIdx >= 0) {
+            itemContextLines.push(lines[startLineIdx]);
+            for (let li = startLineIdx + 1; li < Math.min(lines.length, startLineIdx + 4); li++) {
+              const lineLow = lines[li].toLowerCase();
+              if (lineLow.includes('➖') || otherAnchorProbes.some((p) => lineLow.includes(p))) break;
+              itemContextLines.push(lines[li]);
+            }
+          } else {
+            itemContextLines.push(cleanTitle);
+          }
+
+          const itemContext = itemContextLines.join(' ');
+          const itemContextLower = itemContext.toLowerCase();
+
+          // Check strictly using isolated item context (do not inject fake "стажер" on general news/tech lists)
+          if (!isStrictVacancyPost(cleanTitle, `${cleanTitle} ${itemContext}`)) continue;
+
+          const { directionId, subTrackId } = detectVacancyTrack(cleanTitle, itemContext);
+          const companyName = isOfficialChannel
+            ? companyInfo.name
+            : normalizeKnownCompanyName(parsedComp, 'IT-Компания');
+          const compObj = findCompanyByQuery(companyName);
+          const companyId = isOfficialChannel ? companyInfo.id : (compObj ? compObj.id : 'aggregator');
+
+          let itemFormat = 'Удаленно';
+          if (itemContextLower.includes('гибрид')) itemFormat = 'Гибрид';
+          else if (itemContextLower.includes('офис') && !itemContextLower.includes('удаленно') && !itemContextLower.includes('удалённо')) {
+            itemFormat = 'Офис';
+          }
+
+          let itemLocation = 'Москва / Удаленно';
+          if (itemFormat === 'Удаленно' && !itemContextLower.includes('москва')) itemLocation = 'Удаленно';
+          else if (itemContextLower.includes('санкт-петербург') || itemContextLower.includes('спб')) itemLocation = 'Санкт-Петербург';
+          else if (itemContextLower.includes('рязан')) itemLocation = 'Рязань';
+          else if (itemContextLower.includes('москва')) itemLocation = itemFormat === 'Удаленно' ? 'Москва / Удаленно' : 'Москва';
+
+          const cleanSnippet = itemContextLines
+            .slice(1)
+            .filter((l) => !/^([🍒▶️⏺️🔥⚡️💼❤️💰5️⃣❣️]|[-—])/.test(l))
+            .join(' ')
+            .trim();
+
+          posts.push({
+            id: `tg-${cleanHandle.toLowerCase()}-${postIdNum}-${anchorIdx++}`,
+            companyId,
+            company: companyName,
+            title: cleanTitle,
+            salary: 'По договорённости',
+            format: itemFormat,
+            location: itemLocation,
+            channel: '@' + cleanHandle,
+            sourceChannel: '@' + cleanHandle,
+            directionId,
+            subTrackId,
+            url: postUrl,
+            applyUrl: postUrl,
+            postUrl,
+            sourcePostUrl: postUrl,
+            publishedAt,
+            description: cleanSnippet
+              ? `${cleanSnippet.slice(0, 260)} (Официальный пост @${cleanHandle})`
+              : `Открытая стажировка/вакансия ${companyName} из Telegram-канала @${cleanHandle}.`,
+            tags: [companyName, subTrackId.toUpperCase(), 'Telegram', 'Стажировка'],
+            sourceType: 'telegram',
+            ...cleanDeadlineMeta,
             isActive: true,
           });
         }
@@ -3216,7 +3464,7 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
 
       // B) SINGLE VACANCY POST: 0 or 1 external job link
       const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-      let firstLine = (lines[0] || '').replace(/^[^\p{L}\p{N}#]+/u, '').trim();
+      let firstLine = (lines[0] || '').replace(/^[^\p{L}\p{N}#]+/u, '').replace(/[!]+$/, '').trim();
       let isLinkOnlyPost = false;
 
       // For structured single cards starting with `#вакансия ...`, look for `Вакансия: ...`
@@ -3253,27 +3501,39 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
       let applyUrl = directJobAnchors[0]?.url || null;
       if (!applyUrl) {
         // Accept direct Telegram post ONLY if it contains real contact/application instructions (not empty news)
+        const hasHttpActionLink = anchorMatches.some((m) => /^https?:\/\//i.test(m[1]) && !m[1].includes('?q='));
         const hasApplyInstructions =
           /@[a-zA-Z0-9_]{4,}/.test(text) ||
           /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text) ||
           textLower.includes('резюме') ||
           textLower.includes('отклик') ||
-          textLower.includes('пишите');
+          textLower.includes('пишите') ||
+          textLower.includes('заявк') ||
+          textLower.includes('подать') ||
+          textLower.includes('подавай') ||
+          textLower.includes('приходи на стажировк') ||
+          textLower.includes('новый набор') ||
+          textLower.includes('открыт набор') ||
+          textLower.includes('открыли набор') ||
+          textLower.includes('отправить резюме') ||
+          (isOfficialChannel && hasHttpActionLink);
 
         if (!hasApplyInstructions) continue;
         applyUrl = postUrl;
       }
 
       // Extract structured company line if present (`Компания: ...`)
-      let finalCompany = extractedCompany;
+      let finalCompany = isOfficialChannel ? (companyInfo.name || extractedCompany) : extractedCompany;
       const structuredComp = lines.find((l) => /^[^a-zа-яё]*компания(?:\s*\/\s*проект)?\s*:/i.test(l));
-      if (structuredComp) {
+      if (structuredComp && !isOfficialChannel) {
         finalCompany = structuredComp.replace(/^[^:]+:/, '').trim() || finalCompany;
       }
       if (applyUrl.includes('ozon.tech/vacancies/')) finalCompany = 'Ozon Tech';
-      const compObj = findCompanyByQuery(finalCompany);
-      const companyId = compObj ? compObj.id : (companyInfo.id || 'aggregator');
-      const companyName = compObj ? compObj.name : finalCompany;
+      const compObj = isOfficialChannel ? null : findCompanyByQuery(finalCompany);
+      const companyId = isOfficialChannel ? companyInfo.id : (compObj ? compObj.id : (companyInfo.id || 'aggregator'));
+      const companyName = isOfficialChannel
+        ? (companyInfo.name || finalCompany)
+        : (compObj ? compObj.name : normalizeKnownCompanyName(finalCompany, companyInfo.name || 'IT-Компания'));
 
       const { directionId, subTrackId } = detectVacancyTrack(title, text);
 
@@ -3293,7 +3553,6 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
         salary = formatSalary(salaryMatch[0].trim());
       }
 
-      const deadlineMeta = detectDeadlineFromText(text);
       const postId = directJobAnchors[0]?.url
         ? directJobAnchors[0].url.replace(/^https?:\/\//, '').replace(/[^a-zA-Z0-9]+/g, '-').slice(0, 48)
         : postSlug.replace('/', '-');
@@ -3319,51 +3578,64 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
         tags: [companyName, subTrackId.toUpperCase(), 'Telegram', 'Стажировка'],
         sourceType: 'telegram',
         needsTitleEnrichment: isLinkOnlyPost,
-        ...deadlineMeta,
+        ...cleanDeadlineMeta,
         isActive: true,
       });
     }
 
     return posts;
   } catch (err) {
-    console.warn(`[Parser] Ошибка парсинга @${channelHandle}:`, err.message);
+    console.warn(`[Parser] Ошибка парсинга @${channelHandle.replace(/^@/, '')}:`, err.message);
     return [];
   }
 }
 
 /**
- * Scan all monitored Telegram channels (official target employers & aggregators)
+ * Scan all monitored Telegram channels (official target employers & aggregators) in polite batches
  */
 export async function parseTelegramChannels() {
-  console.log(`[Parser] ⚡ Запуск параллельного сканирования ${ALL_TARGET_TG_CHANNELS.length} Telegram-каналов...`);
+  console.log(`[Parser] ⚡ Запуск сканирования ${ALL_TARGET_TG_CHANNELS.length} Telegram-каналов (батчами по 6)...`);
 
-  const results = await Promise.allSettled(
-    ALL_TARGET_TG_CHANNELS.map(async (ch) => {
-      try {
-        const posts = await parseChannelPosts(ch.handle, {
-          id: ch.companyId,
-          name: ch.company,
-          shortName: ch.company,
-        });
-        if (posts.length > 0) {
-          console.log(`[Parser] @${ch.handle.replace('@', '')} — спарсено ${posts.length} вакансий`);
-          return posts;
+  const results = [];
+  const BATCH_SIZE = 6;
+  for (let i = 0; i < ALL_TARGET_TG_CHANNELS.length; i += BATCH_SIZE) {
+    const batch = ALL_TARGET_TG_CHANNELS.slice(i, i + BATCH_SIZE);
+    const batchResults = await Promise.allSettled(
+      batch.map(async (ch) => {
+        try {
+          const posts = await parseChannelPosts(ch.handle, {
+            id: ch.companyId,
+            name: ch.company,
+            shortName: ch.company,
+          });
+          if (posts.length > 0) {
+            console.log(`[Parser] @${ch.handle.replace(/^@/, '')} — спарсено ${posts.length} вакансий`);
+            return posts;
+          }
+        } catch (err) {
+          console.warn(`[Parser] @${ch.handle.replace(/^@/, '')} — ${err.message}`);
         }
-      } catch (err) {
-        console.warn(`[Parser] @${ch.handle} — ${err.message}`);
-      }
-      return [];
-    })
-  );
+        return [];
+      })
+    );
+    results.push(...batchResults);
+    if (i + BATCH_SIZE < ALL_TARGET_TG_CHANNELS.length) {
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
 
   const parsed = [];
-  const seenUrls = new Set();
+  const seenKeys = new Set();
   for (const item of results) {
     if (item.status === 'fulfilled' && Array.isArray(item.value)) {
       for (const v of item.value) {
         const normUrl = (v.applyUrl || v.url || '').toLowerCase();
-        if (normUrl && !seenUrls.has(normUrl)) {
-          seenUrls.add(normUrl);
+        const isTgPostUrl = /^https?:\/\/t\.me\/[a-z0-9_]+\/\d+$/i.test(normUrl);
+        const dedupeKey = isTgPostUrl
+          ? `${normUrl}::${(v.company || '').toLowerCase()}_${(v.title || '').toLowerCase()}`
+          : normUrl;
+        if (normUrl && !seenKeys.has(dedupeKey)) {
+          seenKeys.add(dedupeKey);
           parsed.push(v);
         }
       }
@@ -3478,6 +3750,11 @@ export async function verifyVacancyUrlLive(item) {
       (low.includes('страница не найдена') && !low.includes('ваканси'))
     ) {
       return { ok: false, reason: 'not_found_content' };
+    }
+
+    // Verified Telegram post via ?embed=1
+    if (tgMatch && html.includes('tgme_widget_message_text')) {
+      return { ok: true, enriched: { isVerified: true, verifiedAt: new Date().toISOString() } };
     }
 
     // Specific HH.ru archive check
@@ -3804,8 +4081,8 @@ export async function parseCareerWebsites() {
           salary: tr.salary,
           format: 'Удаленно',
           location: 'Москва / Санкт-Петербург / Удаленно',
-          channel: '@tbank_team',
-          sourceChannel: '@tbank_team',
+          channel: 'education.tbank.ru',
+          sourceChannel: 'education.tbank.ru',
           directionId: tr.directionId,
           subTrackId: tr.subTrackId,
           url: directUrl,
@@ -3865,8 +4142,8 @@ export async function parseCareerWebsites() {
           salary: tr.salary,
           format: 'Гибрид',
           location: 'Москва / Екатеринбург / Санкт-Петербург / Удаленно',
-          channel: '@yandex_intern',
-          sourceChannel: '@yandex_intern',
+          channel: 'yandex.ru',
+          sourceChannel: 'yandex.ru',
           directionId: tr.directionId,
           subTrackId: tr.subTrackId,
           url: directUrl,
@@ -3916,8 +4193,8 @@ export async function parseCareerWebsites() {
           salary: 'По договорённости',
           format: isRemote ? 'Удаленно' : cities.length > 0 ? 'Гибрид' : 'Удаленно',
           location: cities.slice(0, 2).join(' / ') || 'Москва / Удаленно',
-          channel: '@yandex_intern',
-          sourceChannel: '@yandex_intern',
+          channel: 'yandex.ru',
+          sourceChannel: 'yandex.ru',
           directionId,
           subTrackId,
           url: directUrl,
@@ -3963,8 +4240,8 @@ export async function parseCareerWebsites() {
           salary: formatSalary(v.salary),
           format: v.schedule?.id === 'remote' ? 'Удаленно' : 'Гибрид',
           location: v.area?.name || 'Москва / Удаленно',
-          channel: '@t1career',
-          sourceChannel: '@t1career',
+          channel: 'career.t1.ru',
+          sourceChannel: 'career.t1.ru',
           directionId,
           subTrackId,
           url: directUrl,
@@ -4001,8 +4278,8 @@ export async function parseCareerWebsites() {
         salary: 'от 55 000 до 75 000 ₽',
         format: 'Удаленно',
         location: 'Москва / Санкт-Петербург / Удаленно',
-        channel: '@t1career',
-        sourceChannel: '@t1career',
+        channel: 'career.t1.ru',
+        sourceChannel: 'career.t1.ru',
         directionId: tr.directionId,
         subTrackId: tr.subTrackId,
         url: directUrl,
@@ -4035,8 +4312,8 @@ export async function parseCareerWebsites() {
         salary: 'от 60 000 до 80 000 ₽',
         format: 'Удаленно',
         location: 'Екатеринбург / Москва / Удаленно',
-        channel: '@KonturTech',
-        sourceChannel: '@KonturTech',
+        channel: 'kontur.ru',
+        sourceChannel: 'kontur.ru',
         directionId: tr.directionId,
         subTrackId: tr.subTrackId,
         url: directUrl,
@@ -4308,14 +4585,9 @@ export async function getActiveInternships(forceRefresh = false) {
 export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
   console.log(`[Parser] ⚡ Запуск полного сканирования ${ALL_TARGET_TG_CHANNELS.length} Telegram-каналов и ${CAREER_WEBSITES_DATA.length} сайтов...`);
 
-  // 1. Parallel execution of Telegram channel parsing and career website parsing
-  const [tgResults, siteResults] = await Promise.allSettled([
-    parseTelegramChannels(),
-    parseCareerWebsites(),
-  ]);
-
-  const tgPosts = tgResults.status === 'fulfilled' && Array.isArray(tgResults.value) ? tgResults.value : [];
-  const sitePosts = siteResults.status === 'fulfilled' && Array.isArray(siteResults.value) ? siteResults.value : [];
+  // 1. Sequential execution of Telegram channel parsing and career website parsing (avoids connection-pool contention)
+  const tgPosts = await parseTelegramChannels();
+  const sitePosts = await parseCareerWebsites();
   const newlyParsed = [...tgPosts, ...sitePosts];
 
   console.log(`[Parser] Спарсено: TG каналы = ${tgPosts.length}, Карьерные сайты/API = ${sitePosts.length}`);
@@ -4335,8 +4607,10 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
     }
     const urlKey = resolvedUrl.toLowerCase();
     const titleKey = `${item.company}_${item.title}`.toLowerCase();
-    if (!seenUrls.has(urlKey) && !seenTitles.has(titleKey)) {
-      seenUrls.add(urlKey);
+    const isTgPostUrl = /^https?:\/\/t\.me\/[a-z0-9_]+\/\d+$/i.test(urlKey);
+    const dedupeUrlKey = isTgPostUrl ? `${urlKey}::${titleKey}` : urlKey;
+    if (!seenUrls.has(dedupeUrlKey) && !seenTitles.has(titleKey)) {
+      seenUrls.add(dedupeUrlKey);
       seenTitles.add(titleKey);
       candidates.push({
         ...item,
@@ -4382,11 +4656,16 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
       return picked;
     };
 
-    const tgCandidates = selectBalanced(
-      candidates.filter((c) => c.sourceType === 'telegram'),
-      (c) => (c.sourceChannel || c.channel || '').toLowerCase(),
-      42
+    const officialTgCandidates = candidates.filter(
+      (c) => c.sourceType === 'telegram' && (c.companyId !== 'aggregator' || (c.url || '').includes('t.me/'))
     );
+    const officialTgIds = new Set(officialTgCandidates.map((i) => i.id));
+    const aggTgCandidates = selectBalanced(
+      candidates.filter((c) => c.sourceType === 'telegram' && !officialTgIds.has(c.id)),
+      (c) => (c.sourceChannel || c.channel || '').toLowerCase(),
+      Math.max(24, 48 - Math.min(officialTgCandidates.length, 28))
+    );
+    const tgCandidates = [...officialTgCandidates.slice(0, 28), ...aggTgCandidates];
 
     const officialEmployerPrograms = candidates
       .filter((c) => c.sourceType !== 'telegram' && ['tbank', 'yandex', 't1', 'kontur'].includes(c.companyId))
@@ -4442,8 +4721,10 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
     }
     const uKey = (item.url || item.applyUrl || '').toLowerCase();
     const tKey = `${item.company}_${item.title}`.toLowerCase().replace(/\s+/g, ' ').trim();
-    if (!finalSeenUrls.has(uKey) && !finalSeenTitles.has(tKey)) {
-      finalSeenUrls.add(uKey);
+    const isTgPost = /^https?:\/\/t\.me\/[a-z0-9_]+\/\d+$/i.test(uKey);
+    const dedupeUKey = isTgPost ? `${uKey}::${tKey}` : uKey;
+    if (!finalSeenUrls.has(dedupeUKey) && !finalSeenTitles.has(tKey)) {
+      finalSeenUrls.add(dedupeUKey);
       finalSeenTitles.add(tKey);
       allToSync.push(item);
     }

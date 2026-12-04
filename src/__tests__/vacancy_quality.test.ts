@@ -733,5 +733,70 @@ describe('Vacancy Quality & Link Integrity Verification', () => {
       expect(modalHtml).toContain('href="https://t.me/young_june/3706"');
       expect(modalHtml).toContain('Сайт вакансии');
     });
+
+    it('accepts official TG company internships (Alfa Future, Ozon Bank, AvitoTech) and rejects non-IT/event noise', () => {
+      // Official IT internships from TG channels
+      expect(
+        isStrictVacancyPost(
+          'Новый набор на Data Science Bootcamp',
+          'Оплачиваемая программа Data Science Bootcamp для стажёров от Авито.'
+        )
+      ).toBe(true);
+      expect(
+        isStrictVacancyPost(
+          'Стажёр-NLP в департамент по разработке моделей',
+          'Оплачиваемая стажировка в Альфа-Банке: разработка NLP-моделей.'
+        )
+      ).toBe(true);
+      expect(
+        isStrictVacancyPost(
+          'Стажёр в дирекцию развития ботов и виртуальных ассистентов',
+          'Стажёр будет анализировать метрики и помогать команде ботов и виртуальных ассистентов.'
+        )
+      ).toBe(true);
+      expect(
+        isStrictVacancyPost(
+          'Пишешь на JavaScript? Приходи на стажировку для разработчика интерфейсов',
+          'Тебе предстоит разрабатывать интерфейсы на Vue.js и писать автотесты.'
+        )
+      ).toBe(true);
+
+      // Non-IT office planning, school olympiads & conference digests rejected
+      expect(
+        isStrictVacancyPost(
+          'Стажёр в управление инфраструктурных проектов',
+          'Ты будешь разрабатывать планировки офисов банка и готовить рабочую архитектурную документацию.'
+        )
+      ).toBe(false);
+      expect(
+        isStrictVacancyPost(
+          'Олимпиада по разработке PROD',
+          'Открыта регистрация на олимпиаду для школьников 8–11 классов.'
+        )
+      ).toBe(false);
+      expect(
+        isStrictVacancyPost(
+          'Google I/O 2026 Developer Keynote',
+          'Что добавить в закладки android-разработчику: видео и доклады.'
+        )
+      ).toBe(false);
+    });
+
+    it('preserves exact channel handle and post URL for official TG channels in parseTelegramSource', () => {
+      const alfa = parseTelegramSource('@alfafuture/3114', 'Альфа-Банк');
+      expect(alfa.channelHandle).toBe('@alfafuture');
+      expect(alfa.channelUrl).toBe('https://t.me/alfafuture');
+      expect(alfa.postUrl).toBe('https://t.me/alfafuture/3114');
+
+      const ozonCamp = parseTelegramSource('@ozoncamp/1742', 'Ozon Tech');
+      expect(ozonCamp.channelHandle).toBe('@ozoncamp');
+      expect(ozonCamp.channelUrl).toBe('https://t.me/ozoncamp');
+      expect(ozonCamp.postUrl).toBe('https://t.me/ozoncamp/1742');
+
+      const avitoTech = parseTelegramSource('@AvitoTech/3536', 'Avito Tech');
+      expect(avitoTech.channelHandle).toBe('@AvitoTech');
+      expect(avitoTech.channelUrl).toBe('https://t.me/AvitoTech');
+      expect(avitoTech.postUrl).toBe('https://t.me/AvitoTech/3536');
+    });
   });
 });
