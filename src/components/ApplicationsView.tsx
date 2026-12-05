@@ -17,8 +17,8 @@ import {
   LogIn,
 } from 'lucide-react';
 import type { Internship, JobApplication, ViewedVacancyEntry } from '../types';
-import { triggerHaptic } from '../lib/telegram';
-import { formatSalary } from '../lib/vacancyUrl';
+import { triggerHaptic, openTelegramLinkSmart } from '../lib/telegram';
+import { formatSalary, parseTelegramSource } from '../lib/vacancyUrl';
 import { cleanLocation } from './InternshipCard';
 
 interface ApplicationsViewProps {
@@ -260,7 +260,10 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
             const originalInternship = allInternships.find((i) => i.id === app.vacancyId);
             const daysLeft = getDaysLeft(app.deadlineDate);
             const hasDeadline = Boolean(app.deadlineDate && parseAppDate(app.deadlineDate));
-            const tgPostUrl = app.sourcePostUrl || originalInternship?.sourcePostUrl;
+            const tgPostUrl =
+              app.sourcePostUrl ||
+              originalInternship?.sourcePostUrl ||
+              parseTelegramSource(app.sourceChannel || app.applyUrl, app.company).postUrl;
 
             // Clean minimalist format badge helper
             const renderFormat = () => {
@@ -547,6 +550,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                           href={tgPostUrl}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={(e) => openTelegramLinkSmart(tgPostUrl, e)}
                           className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-neutral-900 shadow-xs cursor-pointer"
                           title={`Открыть сообщение в Telegram: ${tgPostUrl}`}
                         >
@@ -630,21 +634,30 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     >
                       План
                     </button>
-                    <a
-                      href={
+                    {(() => {
+                      const viewedHref =
                         item.sourceType === 'telegram' && item.sourcePostUrl
                           ? item.sourcePostUrl
-                          : item.applyUrl
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>
-                        {item.sourceType === 'telegram' && item.sourcePostUrl ? 'К посту в TG' : 'Открыть'}
-                      </span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
+                          : item.applyUrl;
+                      return (
+                        <a
+                          href={viewedHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => {
+                            if (viewedHref.includes('t.me/')) {
+                              openTelegramLinkSmart(viewedHref, e);
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>
+                            {item.sourceType === 'telegram' && item.sourcePostUrl ? 'К посту в TG' : 'Открыть'}
+                          </span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}

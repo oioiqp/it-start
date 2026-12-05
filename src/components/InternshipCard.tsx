@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Internship, Question, RoadmapTopic, UserProgress } from '../types';
-import { triggerHaptic } from '../lib/telegram';
+import { triggerHaptic, openTelegramLinkSmart } from '../lib/telegram';
 import {
   formatSalary,
   getVacancySourceDetails,
@@ -272,6 +272,23 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
   const cleanedTitle = cleanVacancyTitle(internship.title);
   const cleanedTags = cleanVacancyTags(internship.tags, internship.company, cleanedTitle);
   const publishedDateText = formatPublishedDate(internship.publishedAt);
+  const src = getVacancySourceDetails(
+    internship.applyUrl,
+    internship.company,
+    internship.sourceChannel,
+    internship.directionId,
+    internship.subTrackId,
+    internship.sourcePostUrl
+  );
+  const isTelegramOrigin = src.type === 'telegram_post' || internship.sourceType === 'telegram';
+  const exactPostUrl =
+    src.postUrl ||
+    (/^https?:\/\/t\.me\/[a-zA-Z0-9_]+\/\d+/i.test(src.applyUrl) ? src.applyUrl : undefined);
+  const primaryApplyHref = isTelegramOrigin && exactPostUrl ? exactPostUrl : src.applyUrl;
+  const secondarySiteHref =
+    isTelegramOrigin && exactPostUrl && src.applyUrl && src.applyUrl !== exactPostUrl
+      ? src.applyUrl
+      : undefined;
 
   return (
     <div className="group relative rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between liquid-glass liquid-glass-interactive overflow-hidden">
@@ -305,14 +322,32 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
               </span>
               {renderFormatBadge()}
               {renderRecruitmentChip()}
-              {(internship.sourceType === 'telegram' || Boolean(internship.sourcePostUrl)) && (
-                <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/10 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300 shrink-0"
-                  title={`Спарсено из Telegram-канала ${internship.sourceChannel || ''}`}
-                >
-                  <Send className="w-2.5 h-2.5 shrink-0" />
-                  <span>Telegram</span>
-                </span>
+              {isTelegramOrigin && (
+                exactPostUrl ? (
+                  <a
+                    href={exactPostUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic('selection');
+                      openTelegramLinkSmart(exactPostUrl, e);
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300 transition-colors shrink-0 cursor-pointer"
+                    title={`Открыть сообщение с вакансией в Telegram: ${exactPostUrl}`}
+                  >
+                    <Send className="w-2.5 h-2.5 shrink-0" />
+                    <span>Telegram</span>
+                  </a>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/10 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300 shrink-0"
+                    title={`Спарсено из Telegram-канала ${internship.sourceChannel || ''}`}
+                  >
+                    <Send className="w-2.5 h-2.5 shrink-0" />
+                    <span>Telegram</span>
+                  </span>
+                )
               )}
               <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0 ml-0.5">
                 <Calendar className="w-3 h-3 opacity-60 shrink-0" />
@@ -443,114 +478,106 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
 
         {/* Source and Actions */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          {(() => {
-            const src = getVacancySourceDetails(
-              internship.applyUrl,
-              internship.company,
-              internship.sourceChannel,
-              internship.directionId,
-              internship.subTrackId,
-              internship.sourcePostUrl
-            );
-            const isTelegramOrigin = src.type === 'telegram_post' || internship.sourceType === 'telegram';
-            const primaryApplyHref = isTelegramOrigin && src.postUrl ? src.postUrl : src.applyUrl;
-            const secondarySiteHref =
-              isTelegramOrigin && src.postUrl && src.applyUrl && src.applyUrl !== src.postUrl
-                ? src.applyUrl
-                : undefined;
+          {isTelegramOrigin ? (
+            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+              <a
+                href={exactPostUrl || src.officialChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openTelegramLinkSmart(exactPostUrl || src.officialChannelUrl, e);
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors truncate max-w-[140px]"
+                title={
+                  exactPostUrl
+                    ? `Перейти к сообщению в Telegram-канале ${src.officialChannelHandle}: ${exactPostUrl}`
+                    : `Перейти в Telegram-канал / группу: ${src.officialChannelHandle}`
+                }
+              >
+                <Send className="w-3 h-3 shrink-0 text-sky-600 dark:text-sky-400" />
+                <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
+                  {src.officialChannelHandle}
+                </span>
+              </a>
+              {secondarySiteHref && (
+                <a
+                  href={secondarySiteHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-black dark:bg-white/10 dark:text-neutral-300 transition-colors shrink-0"
+                  title={`Открыть страницу отклика на сайте: ${secondarySiteHref}`}
+                >
+                  <span>Сайт</span>
+                  <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                </a>
+              )}
+            </div>
+          ) : (
+            <a
+              href={src.badgeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-[11px] font-semibold truncate min-w-0 text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors"
+              title={src.badgeTooltip}
+            >
+              <Globe className="w-3.5 h-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
+              <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
+                {src.badgeLabel}
+              </span>
+            </a>
+          )}
 
-            return (
-              <>
-                {isTelegramOrigin ? (
-                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                    <a
-                      href={src.officialChannelUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors truncate max-w-[140px]"
-                      title={`Перейти в Telegram-канал / группу: ${src.officialChannelHandle}`}
-                    >
-                      <Send className="w-3 h-3 shrink-0 text-sky-600 dark:text-sky-400" />
-                      <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
-                        {src.officialChannelHandle}
-                      </span>
-                    </a>
-                    {secondarySiteHref && (
-                      <a
-                        href={secondarySiteHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-black dark:bg-white/10 dark:text-neutral-300 transition-colors shrink-0"
-                        title={`Открыть страницу отклика на сайте: ${secondarySiteHref}`}
-                      >
-                        <span>Сайт</span>
-                        <ExternalLink className="w-2.5 h-2.5 opacity-70" />
-                      </a>
-                    )}
-                  </div>
-                ) : (
-                  <a
-                    href={src.badgeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-[11px] font-semibold truncate min-w-0 text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors"
-                    title={src.badgeTooltip}
-                  >
-                    <Globe className="w-3.5 h-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
-                    <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
-                      {src.badgeLabel}
-                    </span>
-                  </a>
-                )}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
+            {/* Minimalist Tracker Toggle */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                triggerHaptic('selection');
+                if (isApplied) {
+                  onRemoveApplication?.(internship.id);
+                } else {
+                  onApplyVacancy?.(internship);
+                }
+              }}
+              className={`flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 cursor-pointer ${
+                isApplied
+                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-xs'
+                  : 'liquid-glass-pill hover:bg-white/50 text-neutral-700 dark:text-neutral-300'
+              }`}
+              title={isApplied ? 'Отклик уже в трекере (нажмите, чтобы убрать)' : 'Отметить отклик в трекере откликов'}
+            >
+              <CheckCircle2 className={`w-3.5 h-3.5 ${isApplied ? 'text-white dark:text-neutral-950' : 'text-neutral-400'}`} />
+              <span className="hidden sm:inline">{isApplied ? 'В откликах' : 'Откликнулся'}</span>
+            </button>
 
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
-                  {/* Minimalist Tracker Toggle */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      triggerHaptic('selection');
-                      if (isApplied) {
-                        onRemoveApplication?.(internship.id);
-                      } else {
-                        onApplyVacancy?.(internship);
-                      }
-                    }}
-                    className={`flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 cursor-pointer ${
-                      isApplied
-                        ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-xs'
-                        : 'liquid-glass-pill hover:bg-white/50 text-neutral-700 dark:text-neutral-300'
-                    }`}
-                    title={isApplied ? 'Отклик уже в трекере (нажмите, чтобы убрать)' : 'Отметить отклик в трекере откликов'}
-                  >
-                    <CheckCircle2 className={`w-3.5 h-3.5 ${isApplied ? 'text-white dark:text-neutral-950' : 'text-neutral-400'}`} />
-                    <span className="hidden sm:inline">{isApplied ? 'В откликах' : 'Откликнулся'}</span>
-                  </button>
+            <button
+              type="button"
+              onClick={handleOpenPlan}
+              className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 liquid-glass-pill hover:bg-white/50 text-neutral-800 dark:text-neutral-200 cursor-pointer"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
+              <span>План</span>
+            </button>
 
-                  <button
-                    type="button"
-                    onClick={handleOpenPlan}
-                    className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 liquid-glass-pill hover:bg-white/50 text-neutral-800 dark:text-neutral-200 cursor-pointer"
-                  >
-                    <GraduationCap className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
-                    <span>План</span>
-                  </button>
-
-                  <a
-                    href={primaryApplyHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={handleApplyClick}
-                    className="flex items-center gap-1.5 px-4 sm:px-5 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-900 shadow-xs cursor-pointer"
-                    title={isTelegramOrigin && src.postUrl ? `Перейти к посту в Telegram: ${src.postUrl}` : src.actionLabel}
-                  >
-                    <span>{isTelegramOrigin && src.postUrl ? 'К посту в TG' : 'Отклик'}</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              </>
-            );
-          })()}
+            <a
+              href={primaryApplyHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => {
+                handleApplyClick();
+                if (primaryApplyHref.includes('t.me/')) {
+                  openTelegramLinkSmart(primaryApplyHref, e);
+                }
+              }}
+              className="flex items-center gap-1.5 px-4 sm:px-5 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-900 shadow-xs cursor-pointer"
+              title={isTelegramOrigin && exactPostUrl ? `Перейти к посту в Telegram: ${exactPostUrl}` : src.actionLabel}
+            >
+              <span>{isTelegramOrigin && exactPostUrl ? 'К посту в TG' : 'Отклик'}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
         </div>
 
         {/* Sleek Minimal Post-Apply Confirmation */}

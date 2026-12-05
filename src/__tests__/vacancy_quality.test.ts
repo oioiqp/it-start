@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import { openTelegramLinkSmart } from '../lib/telegram';
 import {
   formatSalary,
   isStrictVacancyPost,
@@ -797,6 +798,104 @@ describe('Vacancy Quality & Link Integrity Verification', () => {
       expect(avitoTech.channelHandle).toBe('@AvitoTech');
       expect(avitoTech.channelUrl).toBe('https://t.me/AvitoTech');
       expect(avitoTech.postUrl).toBe('https://t.me/AvitoTech/3536');
+    });
+
+    it('renders exact message URL on Telegram chip, channel handle and CTA button in InternshipCard', () => {
+      const vacancy = {
+        id: 'tg-msg-all-links',
+        company: 'Т-Банк',
+        companyLogo: '💳',
+        title: 'Стажёр Python Backend',
+        directionId: 'backend' as const,
+        subTrackId: 'python' as const,
+        format: 'Удаленно' as const,
+        location: 'Москва',
+        salary: 'от 80 000 ₽',
+        tags: ['Python', 'FastAPI'],
+        description: 'Переход к сообщению в Telegram',
+        requirements: ['Python'],
+        responsibilities: ['Backend'],
+        sourceType: 'telegram' as const,
+        sourceChannel: '@young_june',
+        sourcePostUrl: 'https://t.me/young_june/3706',
+        applyUrl: 'https://youngjunior.ru/python/jobs/128798',
+        publishedAt: new Date().toISOString(),
+      };
+      const progress: UserProgress = { completedTopics: [], completedSubtopics: [], completedQuestions: [], repeatQuestions: [] };
+
+      const html = renderToString(
+        React.createElement(InternshipCard, {
+          internship: vacancy,
+          userProgress: progress,
+          roadmapTopics: [],
+          questions: [],
+          onOpenPlan: () => {},
+        })
+      );
+
+      // Chip "Telegram", channel "@young_june" and "К посту в TG" button must all link straight to message 3706
+      const postHrefMatches = html.match(/href="https:\/\/t\.me\/young_june\/3706"/g) || [];
+      expect(postHrefMatches.length).toBeGreaterThanOrEqual(3);
+      expect(html).not.toContain('href="https://t.me/young_june"');
+    });
+
+    it('openTelegramLinkSmart calls WebApp.openTelegramLink only inside Telegram Mini App and lets browsers use native href', () => {
+      const openTelegramLinkMock = vi.fn();
+      const preventDefaultInTg = vi.fn();
+      const preventDefaultInBrowser = vi.fn();
+      const prevWindow = (globalThis as any).window;
+
+      try {
+        // 1. Inside Telegram Mini App (initData is non-empty)
+        (globalThis as any).window = {
+          location: { search: '', hash: '' },
+          Telegram: {
+            WebApp: {
+              initData: 'query_id=123&user=%7B%22id%22%3A1%7D',
+              initDataUnsafe: { user: { id: 1, first_name: 'Test' } },
+              openTelegramLink: openTelegramLinkMock,
+            },
+          },
+        };
+        openTelegramLinkSmart('https://t.me/alfafuture/3114', { preventDefault: preventDefaultInTg });
+        expect(openTelegramLinkMock).toHaveBeenCalledWith('https://t.me/alfafuture/3114');
+        expect(preventDefaultInTg).toHaveBeenCalledTimes(1);
+
+        // 2. Outside Telegram Mini App (regular browser with empty initData)
+        openTelegramLinkMock.mockClear();
+        (globalThis as any).window = {
+          location: { search: '', hash: '' },
+          Telegram: {
+            WebApp: {
+              initData: '',
+              initDataUnsafe: {},
+              openTelegramLink: openTelegramLinkMock,
+            },
+          },
+        };
+        openTelegramLinkSmart('https://t.me/alfafuture/3114', { preventDefault: preventDefaultInBrowser });
+        expect(openTelegramLinkMock).not.toHaveBeenCalled();
+        expect(preventDefaultInBrowser).not.toHaveBeenCalled();
+      } finally {
+        (globalThis as any).window = prevWindow;
+      }
+    });
+
+    it('handles Changellenge DS/NLP typos (Latin cтажер) and rejects non-IT designers', () => {
+      expect(isStrictVacancyPost('Стажер-data scientist', 'Авито Москва удаленка')).toBe(true);
+      expect(isStrictVacancyPost('Стажер ds-рисков', 'Сбер Москва')).toBe(true);
+      expect(
+        isStrictVacancyPost(
+          'cтажер в отдел разработки и развития корпоративных карт и сервисов',
+          'Альфа-Банк Москва'
+        )
+      ).toBe(true);
+      expect(
+        isStrictVacancyPost(
+          'Коммуникационный дизайнер Junior / Junior+',
+          'Создание постов, stories, reels в социальные сети и 3D-графики.'
+        )
+      ).toBe(false);
     });
   });
 });

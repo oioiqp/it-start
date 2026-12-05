@@ -12,7 +12,7 @@ import {
   Square,
   Map,
   HelpCircle,
-  Bot,
+  Send,
   Globe,
   Home,
   Building2,
@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import type { Internship, Question, RoadmapTopic, UserProgress } from '../types';
-import { triggerHaptic } from '../lib/telegram';
+import { triggerHaptic, openTelegramLinkSmart } from '../lib/telegram';
 import {
   getCompanyMonogram,
   formatSalary,
@@ -313,17 +313,27 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
                 internship.subTrackId,
                 internship.sourcePostUrl
               );
+              const isTg =
+                src.type === 'telegram_post' ||
+                internship.sourceType === 'telegram' ||
+                Boolean(src.postUrl);
+              const headerHref = isTg && src.postUrl ? src.postUrl : src.badgeUrl;
 
               return (
                 <a
-                  href={src.badgeUrl}
+                  href={headerHref}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    if (headerHref.includes('t.me/')) {
+                      openTelegramLinkSmart(headerHref, e);
+                    }
+                  }}
                   className="text-xs px-2.5 py-1 rounded-full liquid-glass-pill text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white flex items-center gap-1.5 transition-colors font-medium"
-                  title={src.badgeTooltip}
+                  title={isTg && src.postUrl ? `Перейти к сообщению в Telegram: ${src.postUrl}` : src.badgeTooltip}
                 >
-                  {src.type === 'telegram_post' ? (
-                    <Bot className="w-3 h-3 text-neutral-500 dark:text-neutral-400" />
+                  {isTg ? (
+                    <Send className="w-3 h-3 text-sky-600 dark:text-sky-400" />
                   ) : (
                     <Globe className="w-3 h-3 text-neutral-500 dark:text-neutral-400" />
                   )}
@@ -656,10 +666,11 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
                       href={src.officialChannelUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(e) => openTelegramLinkSmart(src.officialChannelUrl, e)}
                       className="flex-1 sm:flex-initial min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 liquid-glass-pill hover:bg-white/50 text-neutral-800 dark:text-neutral-200 truncate"
                       title={`Telegram-канал ${src.officialChannelHandle}`}
                     >
-                      <Bot className="w-3.5 h-3.5 shrink-0 text-neutral-600 dark:text-neutral-400" />
+                      <Send className="w-3.5 h-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
                       <span className="truncate">Канал {src.officialChannelHandle}</span>
                       <ExternalLink className="w-3 h-3 shrink-0" />
                     </a>
@@ -707,7 +718,12 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
                     href={primaryHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => triggerHaptic('medium')}
+                    onClick={(e) => {
+                      triggerHaptic('medium');
+                      if (primaryHref.includes('t.me/')) {
+                        openTelegramLinkSmart(primaryHref, e);
+                      }
+                    }}
                     className="flex-1 sm:flex-initial min-h-[44px] flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-full font-semibold text-xs sm:text-sm active:scale-95 transition-transform duration-150 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-900 shadow-xs cursor-pointer text-center"
                     title={isTelegramOrigin && src.postUrl ? `Перейти к сообщению в Telegram: ${src.postUrl}` : src.actionLabel}
                   >

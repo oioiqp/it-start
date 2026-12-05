@@ -174,6 +174,29 @@ export function getTelegramWebApp() {
   return null;
 }
 
+/**
+ * Opens a t.me link natively via Telegram.WebApp.openTelegramLink when running inside Telegram Mini App,
+ * jumping straight to the specific channel message. In regular browsers and VK Mini App, lets the native
+ * <a href target="_blank"> handle it cleanly without calling preventDefault().
+ */
+export function openTelegramLinkSmart(
+  url: string | undefined,
+  event?: { preventDefault: () => void; stopPropagation?: () => void }
+): void {
+  if (!url || !/^https?:\/\/t\.me\//i.test(url.trim())) return;
+  if (isTelegramWebApp()) {
+    const webApp = getTelegramWebApp();
+    if (webApp && typeof webApp.openTelegramLink === 'function') {
+      try {
+        event?.preventDefault();
+        webApp.openTelegramLink(url.trim());
+      } catch {
+        // Fallback to native link behavior if WebApp API throws
+      }
+    }
+  }
+}
+
 export function initTelegramWebApp(): TelegramUser | null {
   if (typeof window === 'undefined') return null;
 

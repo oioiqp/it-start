@@ -798,8 +798,10 @@ export function formatSalary(salaryInput: any): string {
  * Frontend, Backend, Mobile, QA, DevOps/Cloud, Data Science/Analytics.
  */
 export function isStrictVacancyPost(title = '', text = ''): boolean {
-  const titleLower = title.toLowerCase();
-  const combined = `${title} ${text}`.toLowerCase();
+  const normTitle = String(title || '').replace(/\bcтаж/gi, 'стаж');
+  const normText = String(text || '').replace(/\bcтаж/gi, 'стаж');
+  const titleLower = normTitle.toLowerCase();
+  const combined = `${normTitle} ${normText}`.toLowerCase();
 
   // 1. Strict STOP WORDS (PR, news, celebrations, contests, courses, conferences, video clips, outages)
   const stopWords = [
@@ -859,7 +861,7 @@ export function isStrictVacancyPost(title = '', text = ''): boolean {
     'маркетинг', 'маркетолог', 'таргетолог', 'контекстолог', 'копирайтер', 'smm', 'смм', 'пиар', 'seo', 'видеокреатор',
     'контент-мейкер', 'видеограф', 'журналист', 'медицинский отдел', 'экологи', 'маркировщик',
     'супервайзер', 'оператор ввода',
-    'ux/ui', 'ui/ux', 'веб-дизайнер', 'графический дизайнер', 'продуктовый дизайнер', 'гейм-дизайнер',
+    'ux/ui', 'ui/ux', 'дизайнер', 'веб-дизайнер', 'графический дизайнер', 'продуктовый дизайнер', 'гейм-дизайнер',
     'партнерств', 'partnerships', 'аккаунт-менеджер',
     'рекрутер', 'recruitment', 'подбор персонала', 'ресёрчер', 'ресечер', 'hr-', 'hr ', 'pr-', 'pr ',
     'администратор', 'офис-менеджер', 'дежурной смены', 'дежурн',
@@ -911,7 +913,7 @@ export function isStrictVacancyPost(title = '', text = ''): boolean {
     'frontend', 'фронтенд', 'backend', 'бэкенд', 'fullstack',
     'python', 'java', 'c#', '.net', 'golang', 'go', 'react', 'vue', 'angular',
     'javascript', 'typescript', 'sql', 'postgresql', 'docker', 'kubernetes',
-    'android', 'ios', 'kotlin', 'swift', 'data science', 'ml', 'machine learning',
+    'android', 'ios', 'kotlin', 'swift', 'data science', 'data scientist', 'ds-', 'ds ', 'ml', 'machine learning', 'llm', 'recsys',
     'data analyst', 'аналитик данных', 'продуктовый аналитик', 'системный аналитик',
     'data engineer', 'инженер данных', 'flutter', 'nlp', 'prompt',
     'цифровизац', 'ботов', 'виртуальных ассистентов', 'цифровых валют'
@@ -990,14 +992,25 @@ export function detectVacancyTrack(
 
   if (
     combined.includes('data science') ||
+    combined.includes('data scientist') ||
+    combined.includes('ds-') ||
     combined.includes('ml') ||
+    combined.includes('llm') ||
+    combined.includes('recsys') ||
     combined.includes('машинн') ||
     combined.includes('ai') ||
     combined.includes('аналитик') ||
     combined.includes('data engineer')
   ) {
     const subTrackId: SubTrackId =
-      combined.includes('ml') || combined.includes('машинн') ? 'ml' : 'analytics';
+      combined.includes('ml') ||
+      combined.includes('машинн') ||
+      combined.includes('data scientist') ||
+      combined.includes('ds-') ||
+      combined.includes('llm') ||
+      combined.includes('recsys')
+        ? 'ml'
+        : 'analytics';
     return { directionId: 'data_science', subTrackId };
   }
 

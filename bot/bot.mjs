@@ -2066,13 +2066,25 @@ export function detectVacancyTrack(title = '', text = '') {
 
   if (
     combined.includes('data science') ||
+    combined.includes('data scientist') ||
+    combined.includes('ds-') ||
     combined.includes('ml') ||
+    combined.includes('llm') ||
+    combined.includes('recsys') ||
     combined.includes('машинн') ||
     combined.includes('ai') ||
     combined.includes('аналитик') ||
     combined.includes('data engineer')
   ) {
-    const subTrackId = combined.includes('ml') || combined.includes('машинн') ? 'ml' : 'analytics';
+    const subTrackId =
+      combined.includes('ml') ||
+      combined.includes('машинн') ||
+      combined.includes('data scientist') ||
+      combined.includes('ds-') ||
+      combined.includes('llm') ||
+      combined.includes('recsys')
+        ? 'ml'
+        : 'analytics';
     return { directionId: 'data_science', subTrackId };
   }
 
@@ -2750,8 +2762,10 @@ export function resolveChannelHandle(channel, companyName = '') {
 }
 
 export function isStrictVacancyPost(title = '', text = '') {
-  const titleLower = title.toLowerCase();
-  const combined = `${title} ${text}`.toLowerCase();
+  const normTitle = String(title || '').replace(/\bcтаж/gi, 'стаж');
+  const normText = String(text || '').replace(/\bcтаж/gi, 'стаж');
+  const titleLower = normTitle.toLowerCase();
+  const combined = `${normTitle} ${normText}`.toLowerCase();
 
   // 1. Strict STOP WORDS (PR, news, celebrations, contests, courses, conferences, video clips, outages)
   const stopWords = [
@@ -2811,7 +2825,7 @@ export function isStrictVacancyPost(title = '', text = '') {
     'маркетинг', 'маркетолог', 'таргетолог', 'контекстолог', 'копирайтер', 'smm', 'смм', 'пиар', 'seo', 'видеокреатор',
     'контент-мейкер', 'видеограф', 'журналист', 'медицинский отдел', 'экологи', 'маркировщик',
     'супервайзер', 'оператор ввода',
-    'ux/ui', 'ui/ux', 'веб-дизайнер', 'графический дизайнер', 'продуктовый дизайнер', 'гейм-дизайнер',
+    'ux/ui', 'ui/ux', 'дизайнер', 'веб-дизайнер', 'графический дизайнер', 'продуктовый дизайнер', 'гейм-дизайнер',
     'партнерств', 'partnerships', 'аккаунт-менеджер',
     'рекрутер', 'recruitment', 'подбор персонала', 'ресёрчер', 'ресечер', 'hr-', 'hr ', 'pr-', 'pr ',
     'администратор', 'офис-менеджер', 'дежурной смены', 'дежурн',
@@ -2863,7 +2877,7 @@ export function isStrictVacancyPost(title = '', text = '') {
     'frontend', 'фронтенд', 'backend', 'бэкенд', 'fullstack',
     'python', 'java', 'c#', '.net', 'golang', 'go', 'react', 'vue', 'angular',
     'javascript', 'typescript', 'sql', 'postgresql', 'docker', 'kubernetes',
-    'android', 'ios', 'kotlin', 'swift', 'data science', 'ml', 'machine learning',
+    'android', 'ios', 'kotlin', 'swift', 'data science', 'data scientist', 'ds-', 'ds ', 'ml', 'machine learning', 'llm', 'recsys',
     'data analyst', 'аналитик данных', 'продуктовый аналитик', 'системный аналитик',
     'data engineer', 'инженер данных', 'flutter', 'nlp', 'prompt',
     'цифровизац', 'ботов', 'виртуальных ассистентов', 'цифровых валют'
@@ -3253,6 +3267,7 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
         .replace(/&gt;/g, '>')
         .replace(/&#33;/g, '!')
         .replace(/&#39;/g, "'")
+        .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
         .replace(/&#x([0-9a-fA-F]+);/g, (_, code) => String.fromCharCode(parseInt(code, 16)))
         .trim();
 
@@ -3304,10 +3319,10 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
           anchorText.length <= 130 &&
           !anchorText.startsWith('@')
         ) {
-          const aLow = anchorText.toLowerCase();
+          const aLow = anchorText.toLowerCase().replace(/\bcтаж/g, 'стаж');
           if (
             !genericCtaWords.some((cta) => aLow === cta) &&
-            /(стаж[её]р|junior|intern|trainee|младш|разработчик|аналитик|тестировщик|qa|devops|data scientist|ml|nlp|инженер)/i.test(aLow)
+            /(стаж[её]р|junior|intern|trainee|младш|разработчик|аналитик|тестировщик|qa|devops|data scientist|ds-|llm|recsys|ml|nlp|инженер)/i.test(aLow)
           ) {
             namedVacancyAnchors.push({ url: rawHref, text: anchorText });
           }
@@ -3372,7 +3387,11 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
         let anchorIdx = 0;
 
         for (const anchor of namedVacancyAnchors) {
-          const cleanAnchorTitle = anchor.text.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
+          const cleanAnchorTitle = anchor.text
+            .replace(/^[^\p{L}\p{N}]+/u, '')
+            .replace(/\bcтаж/gi, 'стаж')
+            .replace(/\s+/g, ' ')
+            .trim();
           const { title: rawParsedTitle, company: parsedComp } = isOfficialChannel
             ? { title: cleanAnchorTitle, company: companyInfo.name }
             : extractTitleAndCompany(cleanAnchorTitle, 'IT-Компания');
@@ -3487,12 +3506,28 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
             : 'Junior / Стажёр IT-разработчик';
         }
       } else if (firstLine.startsWith('#') && lines[1]) {
+        const l1 = lines[1].replace(/^[^\p{L}\p{N}]+/u, '').trim();
+        const l2 = lines[2] ? lines[2].replace(/^[^\p{L}\p{N}]+/u, '').trim() : '';
+        const roleRe = /(стаж|intern|junior|trainee|младш|разработчик|developer|инженер|engineer|аналитик|analyst|тестиров|qa|devops|data\s*scien)/i;
+        if (!isOfficialChannel && l2 && l1.length >= 2 && l1.length <= 45 && !roleRe.test(l1) && roleRe.test(l2)) {
+          firstLine = `${l2} в ${l1}`;
+        } else {
+          firstLine = l1;
+        }
+      } else if (
+        isOfficialChannel &&
+        lines.length >= 2 &&
+        /^(открываем|открыли|запускаем|объявляем)\s+набор\s+на\b/i.test(lines[1])
+      ) {
         firstLine = lines[1].replace(/^[^\p{L}\p{N}]+/u, '').trim();
       }
 
       if (!firstLine) continue;
       const { title: rawCleanTitle, company: extractedCompany } = extractTitleAndCompany(firstLine, companyInfo.name || 'IT-Компания');
-      const title = rawCleanTitle.length > 75 ? rawCleanTitle.slice(0, 72) + '...' : rawCleanTitle;
+      const cleanedEmojiTitle = rawCleanTitle
+        .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]+\s*$/gu, '')
+        .trim();
+      const title = cleanedEmojiTitle.length > 75 ? cleanedEmojiTitle.slice(0, 72) + '...' : cleanedEmojiTitle;
 
       if (!isLinkOnlyPost && !isStrictVacancyPost(title, text)) {
         continue;
