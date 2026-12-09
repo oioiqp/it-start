@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Clock,
   AlertTriangle,
@@ -15,11 +15,19 @@ import {
   Briefcase,
   History,
   LogIn,
+  Bell,
+  CalendarPlus,
 } from 'lucide-react';
 import type { Internship, JobApplication, ViewedVacancyEntry } from '../types';
 import { triggerHaptic, openTelegramLinkSmart } from '../lib/telegram';
-import { formatSalary, parseTelegramSource } from '../lib/vacancyUrl';
-import { cleanLocation } from './InternshipCard';
+import {
+  formatSalary,
+  parseTelegramSource,
+  parseCalendarDate,
+  getCalendarDaysLeft,
+  toLocalYmd,
+} from '../lib/vacancyUrl';
+import { cleanLocation, cleanVacancyTitle } from './InternshipCard';
 
 interface ApplicationsViewProps {
   applications: JobApplication[];
@@ -51,42 +59,27 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
   const [newDeadlineAction, setNewDeadlineAction] = useState<string>('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
 
-  const parseAppDate = (dateStr: string): Date | null => {
-    try {
-      if (!dateStr) return null;
-      if (dateStr.length === 10 && dateStr.includes('-')) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        return new Date(y, m - 1, d);
-      }
-      const d = new Date(dateStr);
-      return isNaN(d.getTime()) ? null : d;
-    } catch {
-      return null;
-    }
-  };
-
-  const todayMidnight = useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  }, []);
-
-  const getDaysLeft = (deadlineDateStr: string) => {
-    const deadline = parseAppDate(deadlineDateStr);
-    if (!deadline) return null;
-    deadline.setHours(0, 0, 0, 0);
-    const diffTime = deadline.getTime() - todayMidnight;
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  };
+  const getDaysLeft = (deadlineDateStr: string) => getCalendarDaysLeft(deadlineDateStr);
 
   const formatDeadlineDate = (dateStr: string) => {
-    const d = parseAppDate(dateStr);
+    const d = parseCalendarDate(dateStr);
     if (!d) return dateStr;
     const months = [
       'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
       'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
     ];
     return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  };
+
+  const openDeadlineEditor = (app: JobApplication) => {
+    triggerHaptic('selection');
+    const existing = parseCalendarDate(app.deadlineDate);
+    const defaultDate = existing ? toLocalYmd(existing) : toLocalYmd(new Date(Date.now() + 7 * 86400000));
+    setEditingDeadlineId(app.vacancyId);
+    setNewDeadlineDate(defaultDate);
+    setNewDeadlineAction(
+      app.deadlineAction || 'Сдать тестовое задание / пройти этап отбора'
+    );
   };
 
   const handleStatusChange = (app: JobApplication, newStatus: JobApplication['status']) => {
@@ -106,12 +99,23 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
     setNewDeadlineAction('');
   };
 
+  const handleClearDeadline = (app: JobApplication) => {
+    triggerHaptic('selection');
+    onUpdateApplication({
+      ...app,
+      deadlineDate: '',
+    });
+    setEditingDeadlineId(null);
+    setNewDeadlineDate('');
+    setNewDeadlineAction('');
+  };
+
   const filteredApplications = applications.filter((app) => {
     if (filterStatus === 'all') return true;
     return app.status === filterStatus;
   });
 
-  const hasAnyDeadline = applications.some((a) => Boolean(a.deadlineDate && parseAppDate(a.deadlineDate)));
+  const hasAnyDeadline = applications.some((a) => Boolean(a.deadlineDate && parseCalendarDate(a.deadlineDate)));
   const urgentCount = applications.filter((a) => {
     const days = getDaysLeft(a.deadlineDate);
     return days !== null && days <= 3 && a.status !== 'offer' && a.status !== 'rejected';
@@ -259,7 +263,10 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
           {filteredApplications.map((app) => {
             const originalInternship = allInternships.find((i) => i.id === app.vacancyId);
             const daysLeft = getDaysLeft(app.deadlineDate);
-            const hasDeadline = Boolean(app.deadlineDate && parseAppDate(app.deadlineDate));
+            const hasDeadline = Boolean(app.deadlineDate && parseCalendarDate(app.deadlineDate));
+            const locText = cleanLocation(app.location);
+            const isRemoteOnlyLoc = /^(удаленно|удалённо|remote)$/i.test(locText);
+            const displayTitle = cleanVacancyTitle(app.title);
             const tgPostUrl =
               app.sourcePostUrl ||
               originalInternship?.sourcePostUrl ||
@@ -271,7 +278,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
               let icon = <Building2 className="w-3 h-3 opacity-60 shrink-0" />;
 
               if (app.format === 'Удаленно') {
-                label = 'Дома';
+                label = 'Удалённо';
                 icon = <Home className="w-3 h-3 opacity-60 shrink-0" />;
               } else if (app.format === 'Офис') {
                 label = 'В офисе';
@@ -315,17 +322,19 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                       </button>
                     </div>
 
-                    {/* Clean minimalist metadata row without stray dots */}
+                    {/* Clean minimalist metadata row */}
                     <div className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 mt-2 flex-wrap font-medium">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 shrink-0">
-                        <MapPin className="w-3 h-3 opacity-60 shrink-0" />
-                        <span className="truncate max-w-[140px] sm:max-w-[200px]">{cleanLocation(app.location)}</span>
-                      </span>
+                      {!isRemoteOnlyLoc && locText && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 shrink-0">
+                          <MapPin className="w-3 h-3 opacity-60 shrink-0" />
+                          <span className="truncate max-w-[140px] sm:max-w-[200px]">{locText}</span>
+                        </span>
+                      )}
                       {renderFormat()}
                     </div>
 
                     <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white leading-snug mt-2">
-                      {app.title}
+                      {displayTitle}
                     </h3>
                   </div>
 
@@ -347,59 +356,86 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                   </div>
                 </div>
 
-                {/* DEADLINE BANNER & ACTION REQUIRED — rendered ONLY when a concrete deadline exists */}
+                {/* DEADLINE BANNER & ACTION REQUIRED — rendered when a deadline exists OR user clicked Add/Edit */}
                 {(hasDeadline || editingDeadlineId === app.vacancyId) && (
                 <div className={`p-4 rounded-2xl border transition-all ${
-                  daysLeft !== null && daysLeft <= 1
+                  hasDeadline && daysLeft !== null && daysLeft <= 1
                     ? 'bg-rose-500/10 border-rose-500/25 text-rose-950 dark:text-rose-200'
-                    : daysLeft !== null && daysLeft <= 3
+                    : hasDeadline && daysLeft !== null && daysLeft <= 3
                     ? 'bg-amber-500/10 border-amber-500/25 text-amber-950 dark:text-amber-200'
                     : 'bg-blue-500/10 border-blue-500/25 text-neutral-900 dark:text-white'
                 }`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        {daysLeft !== null && daysLeft <= 1 ? (
-                          <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                        )}
-                        <span className="text-xs font-bold uppercase tracking-wider">
-                          Дедлайн по предоставлению тестового задания / резюме:
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm sm:text-base font-bold font-sans">
-                          {formatDeadlineDate(app.deadlineDate)}
-                        </span>
-
-                        {daysLeft !== null && (
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                            daysLeft < 0
-                              ? 'bg-neutral-200 text-neutral-700 dark:bg-white/10 dark:text-neutral-300'
-                              : daysLeft <= 1
-                              ? 'bg-rose-600 text-white animate-pulse'
-                              : daysLeft <= 3
-                              ? 'bg-amber-500 text-white'
-                              : 'bg-emerald-600 text-white'
-                          }`}>
-                            {daysLeft < 0
-                              ? 'Срок истек'
-                              : daysLeft === 0
-                              ? 'Срок истекает сегодня!'
-                              : daysLeft === 1
-                              ? 'Остался 1 день!'
-                              : `Осталось ${daysLeft} дн.`}
+                    {hasDeadline ? (
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          {daysLeft !== null && daysLeft <= 1 ? (
+                            <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                          ) : (
+                            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                          )}
+                          <span className="text-xs font-bold uppercase tracking-wider">
+                            Дедлайн по предоставлению тестового задания / резюме:
                           </span>
-                        )}
-                      </div>
-                    </div>
+                        </div>
 
-                    {/* Change deadline trigger */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm sm:text-base font-bold font-sans">
+                            {formatDeadlineDate(app.deadlineDate)}
+                          </span>
+
+                          {daysLeft !== null && (
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                              daysLeft < 0
+                                ? 'bg-neutral-200 text-neutral-700 dark:bg-white/10 dark:text-neutral-300'
+                                : daysLeft <= 1
+                                ? 'bg-rose-600 text-white animate-pulse'
+                                : daysLeft <= 3
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-emerald-600 text-white'
+                            }`}>
+                              {daysLeft < 0
+                                ? 'Срок истек'
+                                : daysLeft === 0
+                                ? 'Срок истекает сегодня!'
+                                : daysLeft === 1
+                                ? 'Остался 1 день!'
+                                : `Осталось ${daysLeft} дн.`}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <CalendarPlus className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span className="text-xs font-bold uppercase tracking-wider">
+                          Добавить дедлайн и напоминание
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Change / Add deadline trigger & editor */}
                     <div>
                       {editingDeadlineId === app.vacancyId ? (
-                        <div className="space-y-2 p-3 rounded-xl bg-white/50 dark:bg-black/20 border border-black/10 dark:border-white/10">
+                        <div className="space-y-2.5 p-3 rounded-xl bg-white/60 dark:bg-black/25 border border-black/10 dark:border-white/10">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 mr-0.5">
+                              Быстро:
+                            </span>
+                            {[3, 7, 14].map((offset) => (
+                              <button
+                                key={offset}
+                                type="button"
+                                onClick={() => {
+                                  triggerHaptic('selection');
+                                  setNewDeadlineDate(toLocalYmd(new Date(Date.now() + offset * 86400000)));
+                                }}
+                                className="px-2 py-0.5 rounded-full text-[11px] font-semibold liquid-glass-pill hover:bg-white text-neutral-700 dark:text-neutral-200 cursor-pointer"
+                              >
+                                +{offset} {offset === 3 ? 'дня' : 'дн.'}
+                              </button>
+                            ))}
+                          </div>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400">Срок:</label>
                             <input
@@ -418,7 +454,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                               className="w-full px-2.5 py-1 text-xs rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-white"
                             />
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <button
                               type="button"
                               onClick={() => handleSaveDeadline(app)}
@@ -429,20 +465,25 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setEditingDeadlineId(null)}
-                              className="px-2 py-1 text-xs text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                              className="px-2 py-1 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
                             >
                               Отмена
                             </button>
+                            {hasDeadline && (
+                              <button
+                                type="button"
+                                onClick={() => handleClearDeadline(app)}
+                                className="px-2 py-1 text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer ml-auto"
+                              >
+                                Убрать
+                              </button>
+                            )}
                           </div>
                         </div>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditingDeadlineId(app.vacancyId);
-                            setNewDeadlineDate(app.deadlineDate ? app.deadlineDate.slice(0, 10) : '');
-                            setNewDeadlineAction(app.deadlineAction || 'Подготовить и отправить выполненное тестовое задание до указанного срока');
-                          }}
+                          onClick={() => openDeadlineEditor(app)}
                           className="px-3 py-1.5 rounded-full text-xs font-semibold liquid-glass-pill hover:bg-white/60 text-neutral-700 dark:text-neutral-300 cursor-pointer"
                         >
                           Изменить дедлайн
@@ -451,14 +492,37 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Action prompt */}
-                  <div className="mt-2.5 pt-2.5 border-t border-black/5 dark:border-white/10 text-xs flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                    <span>
-                      <strong>Что нужно сделать: </strong>
-                      {app.deadlineAction || 'Подготовить и отправить выполненное тестовое задание до указанного срока'}
-                    </span>
-                  </div>
+                  {/* Action prompt & Bot reminder status */}
+                  {hasDeadline && (
+                    <div className="mt-2.5 pt-2.5 border-t border-black/5 dark:border-white/10 space-y-1.5 text-xs">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        <span>
+                          <strong>Что нужно сделать: </strong>
+                          {app.deadlineAction || 'Подготовить и отправить выполненное тестовое задание до указанного срока'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px] text-neutral-600 dark:text-neutral-400">
+                        <Bell className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                        {isAuthorized ? (
+                          <span>Напоминания в боте: за 7 дн., за 3 дн., за 1 день и в день дедлайна</span>
+                        ) : onOpenAuthModal ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic('selection');
+                              onOpenAuthModal();
+                            }}
+                            className="text-left underline decoration-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
+                          >
+                            Подключите TG или VK, чтобы бот напоминал за 7, 3 и 1 день до дедлайна
+                          </button>
+                        ) : (
+                          <span>Напоминания в боте: за 7 дн., за 3 дн., за 1 день</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 )}
 
@@ -519,8 +583,20 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     })}
                   </div>
 
-                  {/* Actions: Open Plan, TG post & Vacancy link */}
+                  {/* Actions: Add Deadline (when absent), Open Plan, TG post & Vacancy link */}
                   <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    {!hasDeadline && editingDeadlineId !== app.vacancyId && (
+                      <button
+                        type="button"
+                        onClick={() => openDeadlineEditor(app)}
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold liquid-glass-pill hover:bg-white/60 text-neutral-800 dark:text-neutral-200 cursor-pointer"
+                        title="Установить дату дедлайна, чтобы бот напомнил за 7, 3 и 1 день"
+                      >
+                        <CalendarPlus className="w-3.5 h-3.5" />
+                        <span>Добавить дедлайн</span>
+                      </button>
+                    )}
+
                     {originalInternship && (
                       <button
                         type="button"

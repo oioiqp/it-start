@@ -103,8 +103,16 @@ const CORE_TARGET_COMPANIES = [
 const EXTRA_KNOWN_COMPANIES = ['Альфа-Банк', 'Ozon Банк', 'X5 Tech', 'ВТБ', 'Лаборатория Касперского', 'Модульбанк', 'МТС'];
 
 export function App() {
-  // Navigation
-  const [activeTab, setActiveTab] = useState<NavTabId>('internships');
+  // Navigation (supports deep links like ?tab=applications from bot deadline reminders)
+  const [activeTab, setActiveTab] = useState<NavTabId>(() => {
+    if (typeof window !== 'undefined') {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'internships' || tab === 'roadmaps' || tab === 'questions' || tab === 'applications') {
+        return tab;
+      }
+    }
+    return 'internships';
+  });
 
   // Favorites state
   const [favorites, setFavorites] = useState<string[]>(() => getLocalFavorites());

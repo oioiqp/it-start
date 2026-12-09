@@ -671,5 +671,93 @@ describe('Bot Parity & Comprehensive Functionality Tests (Telegram & VKontakte)'
       expect(vkTelegram.ok).toBe(true);
       expect(vkTelegram.reply.message).toContain('Telegram');
     });
+
+    it('sends deadline reminders for 7, 3, 1, 0 days with deduplication and handles /deadlines in TG & VK', async () => {
+      tgBot.clearDeadlineRemindersCache();
+
+      const now = new Date('2026-12-09T12:00:00.000Z');
+      expect(tgBot.computeDaysLeftToDeadline('2026-12-16T23:59:59.000Z', now)).toBe(7);
+      expect(tgBot.computeDaysLeftToDeadline('2026-12-12T20:59:59.000Z', now)).toBe(3);
+      expect(tgBot.computeDaysLeftToDeadline('2026-12-10T12:00:00.000Z', now)).toBe(1);
+      expect(tgBot.computeDaysLeftToDeadline('2026-12-09', now)).toBe(0);
+
+      const encodeApp = (app: Record<string, any>) => `__app__:${JSON.stringify(app)}`;
+      const mockRows = [
+        {
+          user_key: '100500',
+          saved_internships: [
+            encodeApp({ vacancyId: 'd7', title: 'Frontend Vue', company: 'Т-Банк', deadlineDate: '2026-12-16T23:59:59.000Z', status: 'applied' }),
+            encodeApp({ vacancyId: 'd3', title: 'Backend Go', company: 'Яндекс', deadlineDate: '2026-12-12T20:59:59.000Z', status: 'testing' }),
+            encodeApp({ vacancyId: 'd5', title: 'Skipped 5 days', company: 'Сбер', deadlineDate: '2026-12-14', status: 'applied' }),
+            encodeApp({ vacancyId: 'doffer', title: 'Done offer', company: 'Ozon', deadlineDate: '2026-12-10', status: 'offer' }),
+          ],
+        },
+        {
+          user_key: 'vk_200600',
+          saved_internships: [
+            encodeApp({ vacancyId: 'd1', title: 'QA Auto', company: 'Контур', deadlineDate: '2026-12-10T12:00:00.000Z', status: 'applied' }),
+            encodeApp({ vacancyId: 'd0', title: 'Python Dev', company: 'Авито', deadlineDate: '2026-12-09', status: 'interview' }),
+            encodeApp({ vacancyId: 'drej', title: 'Rejected', company: 'VK', deadlineDate: '2026-12-09', status: 'rejected' }),
+          ],
+        },
+        {
+          user_key: 'anonymous',
+          saved_internships: [
+            encodeApp({ vacancyId: 'anon', title: 'Guest', company: 'Т1', deadlineDate: '2026-12-10', status: 'applied' }),
+          ],
+        },
+        {
+          user_key: '__sys_deadline_reminders__',
+          saved_internships: ['rem:100500:other:2026-12-16:7'],
+        },
+      ];
+
+      const tgSent: Array<{ id: string; days: number }> = [];
+      const vkSent: Array<{ id: string; days: number }> = [];
+
+      const res1 = await tgBot.checkAndSendDeadlineReminders({
+        rows: mockRows,
+        now,
+        sendTg: async (id: string, _text: string, _app: any, days: number) => {
+          tgSent.push({ id, days });
+          return true;
+        },
+        sendVk: async (id: string, _text: string, _app: any, days: number) => {
+          vkSent.push({ id, days });
+          return true;
+        },
+      });
+
+      expect(res1.sentTg).toBe(2);
+      expect(res1.sentVk).toBe(2);
+      expect(res1.sentTotal).toBe(4);
+      expect(tgSent.map((x) => x.days).sort((a, b) => a - b)).toEqual([3, 7]);
+      expect(vkSent.map((x) => x.days).sort((a, b) => a - b)).toEqual([0, 1]);
+
+      // Second run must deduplicate all 4 reminders
+      const res2 = await tgBot.checkAndSendDeadlineReminders({
+        rows: mockRows,
+        now,
+        sendTg: async () => true,
+        sendVk: async () => true,
+      });
+      expect(res2.sentTotal).toBe(0);
+
+      // /deadlines command in TG & VK
+      const tgDeadlines = await tgBot.handleMessage({
+        chat: { id: 100500 },
+        text: '/deadlines',
+        from: { first_name: 'Тимур' },
+      });
+      expect(tgDeadlines.ok).toBe(true);
+      expect(tgDeadlines.type).toBe('deadlines');
+
+      const vkDeadlines = await vkBot.handleVkMessage({
+        peer_id: 200600,
+        text: '/deadlines',
+      });
+      expect(vkDeadlines.ok).toBe(true);
+      expect(vkDeadlines.type).toBe('deadlines');
+    });
   });
 });

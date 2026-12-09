@@ -22,6 +22,7 @@ import {
   formatSalary,
   getVacancySourceDetails,
   getInternshipRecruitmentStatus,
+  parseCalendarDate,
 } from '../lib/vacancyUrl';
 import { getCompanyInfo } from '../data/companies';
 
@@ -240,10 +241,10 @@ export function cleanLocation(loc: string): string {
   return cleaned || loc;
 }
 
-// Helper to format published date nicely
+// Helper to format published / deadline calendar date nicely without timezone shift
 export function formatPublishedDate(dateStr: string): string {
   try {
-    const d = new Date(dateStr);
+    const d = parseCalendarDate(dateStr) || new Date(dateStr);
     if (isNaN(d.getTime())) return 'Недавно';
     const months = [
       'янв.', 'фев.', 'мар.', 'апр.', 'мая', 'июн.',

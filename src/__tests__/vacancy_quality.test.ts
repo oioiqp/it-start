@@ -924,5 +924,109 @@ describe('Vacancy Quality & Link Integrity Verification', () => {
         )
       ).toBe(false);
     });
+
+    it('normalizes calendar deadline dates without UTC-to-local day shifts and allows manual deadline creation', async () => {
+      const { parseCalendarDate, getCalendarDaysLeft } = await import('../lib/vacancyUrl');
+      const { ApplicationsView } = await import('../components/ApplicationsView');
+      const fixedNow = new Date('2026-12-09T12:00:00.000Z');
+
+      const variants = [
+        '2027-01-31T23:59:59.000Z',
+        '2027-01-31T20:59:59.000Z',
+        '2027-01-31T12:00:00.000Z',
+        '2027-01-31',
+      ];
+
+      const daysResults = variants.map((raw) => getCalendarDaysLeft(raw, fixedNow));
+      expect(new Set(daysResults).size).toBe(1);
+
+      for (const raw of variants) {
+        const parsed = parseCalendarDate(raw);
+        expect(parsed).not.toBeNull();
+        expect(parsed!.getFullYear()).toBe(2027);
+        expect(parsed!.getMonth()).toBe(0);
+        expect(parsed!.getDate()).toBe(31);
+      }
+
+      const appWithoutDeadline: JobApplication = {
+        id: 'ya-manual-btn',
+        vacancyId: 'ya-manual-btn',
+        title: 'Стажёр Backend-разработчик',
+        company: 'Яндекс',
+        salary: 'от 80 000 ₽',
+        location: 'Москва',
+        format: 'Гибрид',
+        applyUrl: 'https://yandex.ru/yaintern/backend',
+        sourceType: 'portal',
+        sourceChannel: '@yandex_intern',
+        appliedAt: new Date().toISOString(),
+        deadlineDate: '',
+        deadlineAction: 'Подать заявку',
+        status: 'applied',
+      };
+
+      const htmlNoDeadline = renderToString(
+        React.createElement(ApplicationsView, {
+          applications: [appWithoutDeadline],
+          allInternships: SEED_INTERNSHIPS,
+          onUpdateApplication: () => {},
+          onRemoveApplication: () => {},
+          onOpenPlan: () => {},
+          onNavigateToCatalog: () => {},
+        })
+      );
+      expect(htmlNoDeadline).toContain('Добавить дедлайн');
+      expect(htmlNoDeadline).not.toContain('Дедлайн по предоставлению');
+
+      const tbankApps: JobApplication[] = [
+        {
+          id: 'tbank-vue',
+          vacancyId: 'tbank-vue',
+          title: 'Junior Frontend-разработчик (Vue.js 3)',
+          company: 'Т-Банк (Тинькофф)',
+          salary: 'от 65 000 до 85 000 ₽',
+          location: 'Москва',
+          format: 'Удаленно',
+          applyUrl: 'https://www.tbank.ru/career/it/frontend/',
+          sourceType: 'portal',
+          sourceChannel: '@tbank_career',
+          appliedAt: fixedNow.toISOString(),
+          deadlineDate: '2027-01-31T23:59:59.000Z',
+          deadlineAction: 'Заполнить форму до 31 января включительно',
+          status: 'applied',
+        },
+        {
+          id: 'tbank-react',
+          vacancyId: 'tbank-react',
+          title: 'Стажёр Frontend-разработчик (React / Angular)',
+          company: 'Т-Банк',
+          salary: 'от 65 000 до 85 000 ₽',
+          location: 'Москва / Санкт-Петербург',
+          format: 'Удаленно',
+          applyUrl: 'https://www.tbank.ru/career/it/react/',
+          sourceType: 'portal',
+          sourceChannel: '@tbank_career',
+          appliedAt: fixedNow.toISOString(),
+          deadlineDate: '2027-01-31T20:59:59.000Z',
+          deadlineAction: 'Заполнить форму до 31 января включительно',
+          status: 'applied',
+        },
+      ];
+
+      const htmlTbank = renderToString(
+        React.createElement(ApplicationsView, {
+          applications: tbankApps,
+          allInternships: SEED_INTERNSHIPS,
+          onUpdateApplication: () => {},
+          onRemoveApplication: () => {},
+          onOpenPlan: () => {},
+          onNavigateToCatalog: () => {},
+        })
+      );
+
+      const matchesJan31 = htmlTbank.match(/31 января 2027/g) || [];
+      expect(matchesJan31.length).toBeGreaterThanOrEqual(2);
+      expect(htmlTbank).not.toContain('1 февраля 2027');
+    });
   });
 });

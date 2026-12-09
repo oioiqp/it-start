@@ -43,6 +43,7 @@ import {
   getCompanySegmentBot,
   getVacancySourceCategoryBot,
   normalizeVacancyTitle,
+  getUserUpcomingDeadlines,
 } from './bot.mjs';
 
 export {
@@ -361,6 +362,7 @@ export const MAIN_VK_KEYBOARD = createVkKeyboard({
       { label: 'Компании', payload: { cmd: 'companies' }, color: 'secondary' },
     ],
     [
+      { label: 'Дедлайны', payload: { cmd: 'deadlines' }, color: 'secondary' },
       { label: 'Уведомления', payload: { cmd: 'notifications' }, color: 'secondary' },
       { label: 'Помощь', payload: { cmd: 'help' }, color: 'secondary' },
     ],
@@ -1675,6 +1677,63 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     );
   }
 
+  // 1.9 «Дедлайны» / /deadlines / Мои дедлайны
+  if (
+    cmd === 'deadlines' ||
+    textClean === '/deadlines' ||
+    strippedText === 'дедлайны' ||
+    strippedText === 'мои дедлайны' ||
+    strippedText === 'отклики' ||
+    strippedText === 'мои отклики' ||
+    strippedText === 'напоминания'
+  ) {
+    const items = await getUserUpcomingDeadlines(`vk_${cleanPeerIdStr}`);
+    let text = '';
+    if (items.length === 0) {
+      text =
+        `Мои дедлайны\n\n` +
+        `Активных дедлайнов пока нет.\n` +
+        `Откройте отклики в Mini App и нажмите «Добавить дедлайн» — бот напомнит за 7, 3, 1 день и в день сдачи.`;
+    } else {
+      text = `Мои дедлайны · ${items.length}\n\n`;
+      items.slice(0, 10).forEach((item, idx) => {
+        const cleanTitle = normalizeVacancyTitle(item.title || '', '', item.company || '') || item.title || 'Стажировка';
+        const daysLabel =
+          item.daysLeft === 0
+            ? 'Дедлайн сегодня'
+            : item.daysLeft === 1
+            ? 'Дедлайн завтра'
+            : item.daysLeft === 3
+            ? 'Осталось 3 дня'
+            : item.daysLeft === 7
+            ? 'Через 7 дней'
+            : `Осталось ${item.daysLeft} дн.`;
+        text += `${idx + 1}. ${item.company || 'Компания'} — ${cleanTitle}\n`;
+        text += `   ${item.humanDate} · ${daysLabel}\n`;
+        if (item.deadlineAction) {
+          text += `   ${item.deadlineAction}\n`;
+        }
+        text += '\n';
+      });
+      text += `Напоминания приходят автоматически: за 7, 3, 1 день и в день дедлайна.`;
+    }
+
+    const kb = createVkKeyboard({
+      inline: true,
+      buttons: [
+        [{ label: 'Открыть в Mini App', app_id: VK_APP_ID }],
+        [
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+          { label: 'Уведомления', payload: { cmd: 'notifications' }, color: 'secondary' },
+        ],
+      ],
+    });
+
+    const { reply } = await sendVkOrEdit(peerId, text, kb, token, conversationMessageId);
+    userMenuState.set(String(peerId), 'main');
+    return finish({ ok: true, type: 'deadlines', count: items.length, reply });
+  }
+
   // 2.0 Filters picker inline screen
   if (cmd === 'vacfilters') {
     const f = String(payload?.filter || 'all').toLowerCase();
@@ -2247,6 +2306,7 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
       `Команды IT-Старт\n\n` +
       `/vacancies — стажировки и фильтры\n` +
       `/companies — компании\n` +
+      `/deadlines — мои дедлайны и напоминания\n` +
       `/notifications — настройка уведомлений\n` +
       `/roadmaps — роадмапы · /questions — вопросы\n` +
       `/site — веб-платформа · /id — ваш ID\n\n` +

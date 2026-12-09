@@ -1488,8 +1488,57 @@ const RUSSIAN_MONTHS_GENITIVE: Record<string, number> = {
   декабря: 11,
 };
 
+const CALENDAR_DEADLINE_RE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:T(?:00:00:00|12:00:00|20:59:59|23:59:59)(?:\.\d+)?(?:Z|[+-]00:00)?)?$/i;
+
 /**
- * Parses a human deadline such as "до 31 января" into the nearest upcoming ISO timestamp.
+ * Formats a local Date into YYYY-MM-DD without UTC timezone shift.
+ */
+export function toLocalYmd(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Parses a deadline or calendar date string into local midnight without shifting
+ * calendar deadline timestamps (e.g. T20:59:59Z / T23:59:59Z / T12:00:00Z) across timezones.
+ */
+export function parseCalendarDate(dateStr = ''): Date | null {
+  try {
+    const trimmed = String(dateStr || '').trim();
+    if (!trimmed) return null;
+    const calMatch = trimmed.match(CALENDAR_DEADLINE_RE);
+    if (calMatch) {
+      const y = Number(calMatch[1]);
+      const m = Number(calMatch[2]);
+      const d = Number(calMatch[3]);
+      if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+        return new Date(y, m - 1, d);
+      }
+    }
+    const parsed = new Date(trimmed);
+    if (isNaN(parsed.getTime())) return null;
+    parsed.setHours(0, 0, 0, 0);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Computes remaining full calendar days until deadlineDateStr in local time.
+ */
+export function getCalendarDaysLeft(deadlineDateStr = '', now: Date = new Date()): number | null {
+  const target = parseCalendarDate(deadlineDateStr);
+  if (!target) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target.getTime() - today.getTime()) / 86400000);
+}
+
+/**
+ * Parses a human deadline such as "до 31 января" into the nearest upcoming ISO timestamp (12:00 UTC).
  * Returns empty string if no exact cutoff date exists (e.g., constant year-round recruitment).
  */
 export function resolveApplicationDeadlineIso(internship: {
@@ -1498,9 +1547,19 @@ export function resolveApplicationDeadlineIso(internship: {
   expiresAt?: string;
 }): string {
   if (internship.expiresAt) {
-    const t = new Date(internship.expiresAt).getTime();
-    if (!isNaN(t) && t > Date.now() - 86400000) {
-      return new Date(t).toISOString();
+    const rawExp = String(internship.expiresAt).trim();
+    const calMatch = rawExp.match(CALENDAR_DEADLINE_RE);
+    if (calMatch) {
+      const normalizedIso = `${calMatch[1]}-${calMatch[2]}-${calMatch[3]}T12:00:00.000Z`;
+      const t = new Date(normalizedIso).getTime();
+      if (!isNaN(t) && t > Date.now() - 86400000) {
+        return normalizedIso;
+      }
+    } else {
+      const t = new Date(rawExp).getTime();
+      if (!isNaN(t) && t > Date.now() - 86400000) {
+        return new Date(t).toISOString();
+      }
     }
   }
 
@@ -1516,10 +1575,10 @@ export function resolveApplicationDeadlineIso(internship: {
     if (!isNaN(day) && month !== undefined) {
       const now = new Date();
       let year = now.getFullYear();
-      let candidate = new Date(Date.UTC(year, month, day, 20, 59, 59));
+      let candidate = new Date(Date.UTC(year, month, day, 12, 0, 0));
       if (candidate.getTime() < now.getTime() - 86400000) {
         year += 1;
-        candidate = new Date(Date.UTC(year, month, day, 20, 59, 59));
+        candidate = new Date(Date.UTC(year, month, day, 12, 0, 0));
       }
       return candidate.toISOString();
     }

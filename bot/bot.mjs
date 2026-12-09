@@ -3096,10 +3096,10 @@ function normalizeDirectJobHref(rawHref) {
 function getNextJan31Iso() {
   const now = new Date();
   let year = now.getFullYear();
-  let candidate = new Date(Date.UTC(year, 0, 31, 20, 59, 59));
+  let candidate = new Date(Date.UTC(year, 0, 31, 12, 0, 0));
   if (candidate.getTime() < now.getTime() - 86400000) {
     year += 1;
-    candidate = new Date(Date.UTC(year, 0, 31, 20, 59, 59));
+    candidate = new Date(Date.UTC(year, 0, 31, 12, 0, 0));
   }
   return candidate.toISOString();
 }
@@ -3126,7 +3126,7 @@ function detectDeadlineFromText(text = '', publishedAt = null) {
       } else if (month - baseDate.getMonth() > 6) {
         year -= 1;
       }
-      const candidate = new Date(Date.UTC(year, month, day, 20, 59, 59));
+      const candidate = new Date(Date.UTC(year, month, day, 12, 0, 0));
       const isExpired = candidate.getTime() < Date.now() - 86400000;
       const deadlineText = `до ${day} ${parts[1]}`;
       return {
@@ -4783,10 +4783,11 @@ export async function getActiveInternships(forceRefresh = false) {
  */
 export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
   console.log(`[Parser] ⚡ Запуск полного сканирования ${ALL_TARGET_TG_CHANNELS.length} Telegram-каналов и ${CAREER_WEBSITES_DATA.length} сайтов...`);
+  const isTestMode = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
 
   // 1. Sequential execution of Telegram channel parsing and career website parsing (avoids connection-pool contention)
-  const tgPosts = await parseTelegramChannels();
-  const sitePosts = await parseCareerWebsites();
+  const tgPosts = isTestMode ? [] : await parseTelegramChannels();
+  const sitePosts = isTestMode ? SEED_INTERNSHIPS.slice(0, 8) : await parseCareerWebsites();
   const newlyParsed = [...tgPosts, ...sitePosts];
 
   console.log(`[Parser] Спарсено: TG каналы = ${tgPosts.length}, Карьерные сайты/API = ${sitePosts.length}`);
@@ -4821,7 +4822,6 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
   }
 
   // 3. Live HTTP verification & schema.org enrichment (skipped bulk fetch in VITEST test mode for speed)
-  const isTestMode = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
   let verifiedItems = [];
 
   if (isTestMode) {
@@ -5030,7 +5030,7 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
   // 4. Match subscribers from `public.tg_subscriptions` and send notifications
   let sentPushesTg = 0;
   let sentPushesVk = 0;
-  if (notifySubscribers && BOT_TOKEN) {
+  if (notifySubscribers && BOT_TOKEN && !isTestMode) {
     try {
       let subs = [];
       if (supabase) {
@@ -5136,7 +5136,7 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
   }
 
   // 5. Match and notify subscribers in VK (full parity with Telegram using allToSync)
-  if (notifySubscribers) {
+  if (notifySubscribers && !isTestMode) {
     try {
       const { notifyVkSubscribers, syncSubscribersFromVkConversations, VK_BOT_TOKEN } = await import('./vk_bot.mjs');
       if (VK_BOT_TOKEN || process.env.VK_BOT_TOKEN || process.env.VK_GROUP_TOKEN) {
@@ -5402,6 +5402,376 @@ export function getTgBotStatus() {
   };
 }
 
+export const DEADLINE_REMINDER_DAYS = [7, 3, 1, 0];
+export const REMINDERS_SYSTEM_KEY = '__sys_deadline_reminders__';
+export const sentDeadlineReminders = new Set();
+
+export function clearDeadlineRemindersCache() {
+  sentDeadlineReminders.clear();
+}
+
+function escapeTgHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+const RU_MONTHS_GENITIVE = [
+  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+];
+
+export function parseDeadlineCalendarYmd(dateStr) {
+  if (!dateStr) return null;
+  const trimmed = String(dateStr).trim();
+  if (!trimmed) return null;
+
+  const calendarMatch = trimmed.match(
+    /^(\d{4})-(\d{2})-(\d{2})(?:$|T(?:00:00:00|12:00:00|20:59:59|23:59:59)(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$)/i
+  );
+  if (calendarMatch) {
+    return `${calendarMatch[1]}-${calendarMatch[2]}-${calendarMatch[3]}`;
+  }
+
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  const msk = new Date(parsed.getTime() + 3 * 3600 * 1000);
+  const y = msk.getUTCFullYear();
+  const m = String(msk.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(msk.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function computeDaysLeftToDeadline(deadlineDateStr, now = new Date()) {
+  const ymd = parseDeadlineCalendarYmd(deadlineDateStr);
+  if (!ymd) return null;
+
+  const [y, m, d] = ymd.split('-').map(Number);
+  const nowMsk = new Date(now.getTime() + 3 * 3600 * 1000);
+  const todayUtc = Date.UTC(nowMsk.getUTCFullYear(), nowMsk.getUTCMonth(), nowMsk.getUTCDate());
+  const targetUtc = Date.UTC(y, m - 1, d);
+  return Math.round((targetUtc - todayUtc) / 86400000);
+}
+
+export function formatDeadlineHumanRu(deadlineDateStr) {
+  const ymd = parseDeadlineCalendarYmd(deadlineDateStr);
+  if (!ymd) return '';
+  const [y, m, d] = ymd.split('-').map(Number);
+  return `${d} ${RU_MONTHS_GENITIVE[m - 1] || ''} ${y}`.trim();
+}
+
+function getDeadlineBadgeText(daysLeft) {
+  if (daysLeft === 0) return 'Дедлайн сегодня';
+  if (daysLeft === 1) return 'Дедлайн завтра';
+  if (daysLeft === 3) return 'Осталось 3 дня';
+  if (daysLeft === 7) return 'Через 7 дней';
+  return `Осталось ${daysLeft} дн.`;
+}
+
+export function formatDeadlineReminderText(app, daysLeft, isHtml = true) {
+  const badge = getDeadlineBadgeText(daysLeft);
+  const company = String(app?.company || 'Компания').trim() || 'Компания';
+  const cleanTitle = normalizeVacancyTitle(app?.title || '', '', company) || String(app?.title || 'Стажировка');
+  const humanDate = formatDeadlineHumanRu(app?.deadlineDate || '');
+  const action = String(app?.deadlineAction || '').trim();
+
+  if (isHtml) {
+    return (
+      `<b>Напоминание о дедлайне</b> · ${escapeTgHtml(badge)}\n\n` +
+      `<b>${escapeTgHtml(company)}</b> — ${escapeTgHtml(cleanTitle)}\n` +
+      `Срок: <b>${escapeTgHtml(humanDate)}</b>` +
+      (action ? `\nЧто сделать: ${escapeTgHtml(action)}` : '')
+    );
+  }
+
+  return (
+    `Напоминание о дедлайне · ${badge}\n\n` +
+    `${company} — ${cleanTitle}\n` +
+    `Срок: ${humanDate}` +
+    (action ? `\nЧто сделать: ${action}` : '')
+  );
+}
+
+function decodeApplicationsFromSavedInternships(savedInternships) {
+  if (!Array.isArray(savedInternships)) return [];
+  const apps = [];
+  for (const rawItem of savedInternships) {
+    if (typeof rawItem !== 'string' || !rawItem.startsWith('__app__:')) continue;
+    try {
+      const parsed = JSON.parse(rawItem.slice('__app__:'.length));
+      if (parsed && parsed.vacancyId) {
+        apps.push(parsed);
+      }
+    } catch {}
+  }
+  return apps;
+}
+
+export async function getUserApplicationsFromSupabase(userKey) {
+  const key = String(userKey || '').trim();
+  if (!key || !supabase || process.env.NODE_ENV === 'test' || process.env.VITEST) {
+    return [];
+  }
+  try {
+    const { data, error } = await supabase
+      .from('user_progress')
+      .select('saved_internships')
+      .eq('user_key', key)
+      .maybeSingle();
+    if (error || !data) return [];
+    return decodeApplicationsFromSavedInternships(data.saved_internships);
+  } catch {
+    return [];
+  }
+}
+
+export async function getUserUpcomingDeadlines(userKey, now = new Date(), appsOverride = null) {
+  const apps = Array.isArray(appsOverride) ? appsOverride : await getUserApplicationsFromSupabase(userKey);
+  const upcoming = [];
+  for (const app of apps) {
+    if (!app?.deadlineDate || app.status === 'offer' || app.status === 'rejected') continue;
+    const daysLeft = computeDaysLeftToDeadline(app.deadlineDate, now);
+    if (daysLeft === null || daysLeft < 0) continue;
+    upcoming.push({
+      ...app,
+      daysLeft,
+      humanDate: formatDeadlineHumanRu(app.deadlineDate),
+      ymd: parseDeadlineCalendarYmd(app.deadlineDate),
+    });
+  }
+  upcoming.sort((a, b) => a.daysLeft - b.daysLeft);
+  return upcoming;
+}
+
+async function loadSentDeadlineReminders() {
+  if (!supabase || process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+  try {
+    const { data, error } = await supabase
+      .from('user_progress')
+      .select('saved_internships')
+      .eq('user_key', REMINDERS_SYSTEM_KEY)
+      .maybeSingle();
+    if (!error && data && Array.isArray(data.saved_internships)) {
+      for (const item of data.saved_internships) {
+        if (typeof item === 'string' && item.startsWith('rem:')) {
+          sentDeadlineReminders.add(item);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[Deadline Reminders] Не удалось загрузить историю напоминаний:', err.message);
+  }
+}
+
+async function persistSentDeadlineReminders() {
+  if (!supabase || process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+  try {
+    const keys = Array.from(sentDeadlineReminders).slice(-500);
+    const { error } = await supabase.from('user_progress').upsert(
+      {
+        user_key: REMINDERS_SYSTEM_KEY,
+        completed_nodes: [],
+        completed_questions: [],
+        saved_internships: keys,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_key' }
+    );
+    if (error) {
+      console.warn('[Deadline Reminders] Ошибка сохранения истории напоминаний:', error.message);
+    }
+  } catch (err) {
+    console.warn('[Deadline Reminders] Исключение при сохранении истории напоминаний:', err.message);
+  }
+}
+
+export async function checkAndSendDeadlineReminders(options = {}) {
+  const { rows = null, now = new Date(), sendTg = null, sendVk = null } = options;
+  let targetRows = rows;
+
+  if (targetRows === null) {
+    if (!supabase || process.env.NODE_ENV === 'test' || process.env.VITEST) {
+      return { checkedUsers: 0, checkedDeadlines: 0, sentTg: 0, sentVk: 0, sentTotal: 0, reminders: [] };
+    }
+    await loadSentDeadlineReminders();
+    try {
+      const { data, error } = await supabase
+        .from('user_progress')
+        .select('user_key, saved_internships');
+      if (error || !Array.isArray(data)) {
+        if (error) console.warn('[Deadline Reminders] Ошибка чтения user_progress:', error.message);
+        return { checkedUsers: 0, checkedDeadlines: 0, sentTg: 0, sentVk: 0, sentTotal: 0, reminders: [] };
+      }
+      targetRows = data;
+    } catch (err) {
+      console.warn('[Deadline Reminders] Исключение при чтении user_progress:', err.message);
+      return { checkedUsers: 0, checkedDeadlines: 0, sentTg: 0, sentVk: 0, sentTotal: 0, reminders: [] };
+    }
+  }
+
+  let checkedUsers = 0;
+  let checkedDeadlines = 0;
+  let sentTg = 0;
+  let sentVk = 0;
+  const reminders = [];
+
+  for (const row of targetRows) {
+    const userKey = String(row?.user_key || '').trim();
+    if (!userKey || userKey === REMINDERS_SYSTEM_KEY || userKey === 'anonymous' || userKey.toLowerCase().includes('test')) {
+      continue;
+    }
+
+    let platform = '';
+    let targetId = '';
+    const vkMatch = userKey.match(/^vk_(\d+)$/i);
+    if (/^\d+$/.test(userKey)) {
+      platform = 'tg';
+      targetId = userKey;
+    } else if (vkMatch) {
+      platform = 'vk';
+      targetId = vkMatch[1];
+    } else {
+      continue;
+    }
+
+    const apps = decodeApplicationsFromSavedInternships(row?.saved_internships);
+    checkedUsers++;
+
+    for (const app of apps) {
+      if (!app?.deadlineDate || app.status === 'offer' || app.status === 'rejected') continue;
+      checkedDeadlines++;
+
+      const daysLeft = computeDaysLeftToDeadline(app.deadlineDate, now);
+      const ymd = parseDeadlineCalendarYmd(app.deadlineDate);
+      if (daysLeft === null || !ymd || !DEADLINE_REMINDER_DAYS.includes(daysLeft)) continue;
+
+      const appId = String(app.vacancyId || app.id || app.title || 'app').slice(0, 64);
+      const remKey = `rem:${userKey}:${appId}:${ymd}:${daysLeft}`;
+      if (sentDeadlineReminders.has(remKey)) continue;
+
+      const text = formatDeadlineReminderText(app, daysLeft, platform === 'tg');
+      const directUrl =
+        app.sourceType === 'telegram' && app.sourcePostUrl
+          ? app.sourcePostUrl
+          : app.applyUrl || '';
+
+      let ok = false;
+      try {
+        if (platform === 'tg') {
+          if (typeof sendTg === 'function') {
+            const res = await sendTg(targetId, text, app, daysLeft);
+            ok = res !== false && res?.ok !== false;
+          } else if (BOT_TOKEN) {
+            const appsUrl = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tab=applications&tg_chat_id=${targetId}#tg_chat_id=${targetId}`;
+            const res = await callTelegram('sendMessage', {
+              chat_id: targetId,
+              text,
+              parse_mode: 'HTML',
+              disable_web_page_preview: true,
+              reply_markup: {
+                inline_keyboard: [
+                  [{ text: 'Открыть отклики', web_app: { url: appsUrl } }],
+                  [
+                    { text: 'Мои дедлайны', callback_data: 'deadlines' },
+                    ...(directUrl ? [{ text: 'К вакансии', url: directUrl }] : []),
+                  ],
+                ],
+              },
+            });
+            ok = Boolean(res?.ok);
+          }
+        } else if (platform === 'vk') {
+          if (typeof sendVk === 'function') {
+            const res = await sendVk(targetId, text, app, daysLeft);
+            ok = res !== false && res?.ok !== false;
+          } else {
+            const { sendVkNotification, createVkKeyboard, VK_APP_ID, VK_BOT_TOKEN } = await import('./vk_bot.mjs');
+            const vkToken = VK_BOT_TOKEN || process.env.VK_BOT_TOKEN || process.env.VK_GROUP_TOKEN || '';
+            if (vkToken) {
+              const keyboard = createVkKeyboard({
+                inline: true,
+                buttons: [
+                  [{ label: 'Открыть в Mini App', app_id: VK_APP_ID }],
+                  [
+                    { label: 'Мои дедлайны', payload: { cmd: 'deadlines' }, color: 'primary' },
+                    ...(directUrl ? [{ label: 'К вакансии', link: directUrl }] : []),
+                  ],
+                ],
+              });
+              const res = await sendVkNotification(targetId, text, { keyboard, checkPermission: false }, vkToken);
+              ok = Boolean(res?.ok);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn(`[Deadline Reminders] Ошибка отправки (${platform}:${targetId}):`, err.message);
+      }
+
+      if (ok) {
+        sentDeadlineReminders.add(remKey);
+        if (platform === 'tg') sentTg++;
+        else sentVk++;
+        reminders.push({ platform, userKey, targetId, appId, ymd, daysLeft, remKey });
+      }
+    }
+  }
+
+  if (sentTg + sentVk > 0 && rows === null) {
+    await persistSentDeadlineReminders();
+  }
+
+  return {
+    checkedUsers,
+    checkedDeadlines,
+    sentTg,
+    sentVk,
+    sentTotal: sentTg + sentVk,
+    reminders,
+  };
+}
+
+export async function sendDeadlines(chatId, messageId = null) {
+  const items = await getUserUpcomingDeadlines(String(chatId));
+  const appsUrl = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tab=applications&tg_chat_id=${chatId}#tg_chat_id=${chatId}`;
+
+  let text = '';
+  if (items.length === 0) {
+    text =
+      `<b>Мои дедлайны</b>\n\n` +
+      `Активных дедлайнов пока нет.\n` +
+      `Откройте отклики в приложении и нажмите «Добавить дедлайн» — бот напомнит за 7, 3, 1 день и в день сдачи.`;
+  } else {
+    text = `<b>Мои дедлайны</b> · ${items.length}\n\n`;
+    items.slice(0, 10).forEach((item, idx) => {
+      const cleanTitle = normalizeVacancyTitle(item.title || '', '', item.company || '') || item.title || 'Стажировка';
+      const badge = getDeadlineBadgeText(item.daysLeft);
+      const action = String(item.deadlineAction || '').trim();
+      text += `${idx + 1}. <b>${escapeTgHtml(item.company || 'Компания')}</b> — ${escapeTgHtml(cleanTitle)}\n`;
+      text += `   ${escapeTgHtml(item.humanDate)} · ${escapeTgHtml(badge)}\n`;
+      if (action) {
+        text += `   ${escapeTgHtml(action)}\n`;
+      }
+      text += '\n';
+    });
+    text += `Напоминания приходят автоматически: за 7, 3, 1 день и в день дедлайна.`;
+  }
+
+  const keyboard = {
+    inline_keyboard: [
+      [{ text: 'Открыть отклики', web_app: { url: appsUrl } }],
+      [
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
+        { text: 'Уведомления', callback_data: 'notify:menu' },
+      ],
+    ],
+  };
+
+  await sendOrEditTelegram(chatId, text, keyboard, messageId);
+  return { ok: true, type: 'deadlines', count: items.length, chatId };
+}
+
 /**
  * Handle incoming user messages
  */
@@ -5527,6 +5897,9 @@ export async function handleMessage(msg) {
         [
           { text: 'Стажировки', callback_data: 'vacancies:all' },
           { text: 'Компании', callback_data: 'companies' },
+        ],
+        [
+          { text: 'Дедлайны', callback_data: 'deadlines' },
           { text: 'Уведомления', callback_data: 'notify:menu' },
         ],
       ],
@@ -5552,6 +5925,18 @@ export async function handleMessage(msg) {
     strippedText === 'настройки'
   ) {
     return sendNotificationSettings(chatId, { first_name: firstName, username });
+  }
+
+  // 1.6 /deadlines or «дедлайны» / «отклики»
+  if (
+    textClean === '/deadlines' ||
+    strippedText === 'дедлайны' ||
+    strippedText === 'мои дедлайны' ||
+    strippedText === 'отклики' ||
+    strippedText === 'мои отклики' ||
+    strippedText === 'напоминания'
+  ) {
+    return sendDeadlines(chatId);
   }
 
   // 2. /subscribe command
@@ -6460,6 +6845,7 @@ export async function sendHelp(chatId) {
     `<b>Команды @${BOT_USERNAME}</b>\n\n` +
     `/vacancies — каталог стажировок и фильтры\n` +
     `/companies — работодатели (Финтех и IT)\n` +
+    `/deadlines — мои дедлайны и напоминания\n` +
     `/notifications — настройка уведомлений\n` +
     `/roadmaps — карты развития\n` +
     `/questions — тренажёр собеседований\n` +
@@ -6626,6 +7012,8 @@ export async function handleCallbackQuery(query) {
     return sendQuestions(chatId);
   } else if (data === 'site') {
     return sendSite(chatId);
+  } else if (data === 'deadlines') {
+    return sendDeadlines(chatId, messageId);
   } else if (data === 'subscribe') {
     return sendSubscribe(chatId, meta.first_name, meta.username);
   } else if (data === 'unsubscribe') {
@@ -6665,6 +7053,7 @@ async function pollUpdates() {
         { command: 'start', description: 'Главное меню' },
         { command: 'vacancies', description: 'Стажировки и вакансии' },
         { command: 'companies', description: 'Компании' },
+        { command: 'deadlines', description: 'Мои дедлайны и напоминания' },
         { command: 'notifications', description: 'Уведомления' },
         { command: 'help', description: 'Помощь' },
       ],
@@ -6675,6 +7064,15 @@ async function pollUpdates() {
   setTimeout(() => {
     scanChannelsAndSyncSupabase(true).catch((e) => console.warn('[Startup Sync]', e.message));
   }, 4000);
+
+  // Initial deadline reminders check (delayed by 12s) and recurring every 30 minutes
+  setTimeout(() => {
+    checkAndSendDeadlineReminders().catch((e) => console.warn('[Deadline Reminders]', e.message));
+  }, 12000);
+
+  setInterval(() => {
+    checkAndSendDeadlineReminders().catch((e) => console.warn('[Deadline Reminders]', e.message));
+  }, 30 * 60 * 1000);
 
   // Periodic channel tracking every 15 minutes (ensures active monitoring within Render lifecycle)
   setInterval(() => {
@@ -6725,9 +7123,15 @@ if (isDirectRun && process.env.NODE_ENV !== 'test') {
     setTimeout(() => {
       scanChannelsAndSyncSupabase(true).catch((e) => console.warn('[Startup Sync]', e.message));
     }, 4000);
+    setTimeout(() => {
+      checkAndSendDeadlineReminders().catch((e) => console.warn('[Deadline Reminders]', e.message));
+    }, 12000);
     setInterval(() => {
       scanChannelsAndSyncSupabase(true).catch((e) => console.warn('[Periodic Sync]', e.message));
     }, 15 * 60 * 1000);
+    setInterval(() => {
+      checkAndSendDeadlineReminders().catch((e) => console.warn('[Deadline Reminders]', e.message));
+    }, 30 * 60 * 1000);
   }
 }
 
