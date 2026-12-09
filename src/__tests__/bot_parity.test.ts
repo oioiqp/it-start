@@ -759,5 +759,81 @@ describe('Bot Parity & Comprehensive Functionality Tests (Telegram & VKontakte)'
       expect(vkDeadlines.ok).toBe(true);
       expect(vkDeadlines.type).toBe('deadlines');
     });
+
+    it('toggles notifications cleanly after clear and shows explicit subscribe/unsubscribe buttons in TG & VK', async () => {
+      const tgId = 314159;
+      const vkId = 314159;
+
+      // Telegram: clear -> toggle ON restores all 6 directions -> toggle OFF disables pushes
+      await tgBot.handleCallbackQuery({
+        id: 'cb_tg_clear',
+        message: { chat: { id: tgId }, message_id: 21 },
+        from: { first_name: 'Тимур' },
+        data: 'notify:clear',
+      });
+      let tgPrefs = await tgBot.getTgUserPrefs(tgId);
+      expect(tgPrefs.is_active).toBe(false);
+      expect(tgPrefs.directions).toEqual([]);
+
+      const tgKbMuted = tgBot.buildTgNotificationKeyboard(tgId, tgPrefs);
+      expect(JSON.stringify(tgKbMuted)).toContain('Подписаться на уведомления');
+
+      const tgToggleOn = await tgBot.handleCallbackQuery({
+        id: 'cb_tg_on',
+        message: { chat: { id: tgId }, message_id: 21 },
+        from: { first_name: 'Тимур' },
+        data: 'notify:toggle',
+      });
+      expect(tgToggleOn.prefs.is_active).toBe(true);
+      expect(tgToggleOn.prefs.directions.length).toBe(6);
+
+      const tgKbActive = tgBot.buildTgNotificationKeyboard(tgId, tgToggleOn.prefs);
+      expect(JSON.stringify(tgKbActive)).toContain('Отписаться от уведомлений');
+
+      const tgToggleOff = await tgBot.handleCallbackQuery({
+        id: 'cb_tg_off',
+        message: { chat: { id: tgId }, message_id: 21 },
+        from: { first_name: 'Тимур' },
+        data: 'notify:toggle',
+      });
+      expect(tgToggleOff.prefs.is_active).toBe(false);
+
+      // Telegram text phrases
+      const tgTextSub = await tgBot.handleMessage({ chat: { id: tgId }, text: 'подписаться на уведомления' });
+      expect(tgTextSub.ok).toBe(true);
+      expect(tgTextSub.type).toBe('subscribe');
+      const tgTextUnsub = await tgBot.handleMessage({ chat: { id: tgId }, text: 'отключить уведомления' });
+      expect(tgTextUnsub.ok).toBe(true);
+      expect(tgTextUnsub.type).toBe('unsubscribe');
+
+      // VK: clear -> toggle ON restores all 6 directions -> toggle OFF disables pushes
+      await vkBot.handleVkMessage({ peer_id: vkId, payload: JSON.stringify({ cmd: 'notify_clear' }) });
+      let vkPrefs = await vkBot.getVkUserPrefs(vkId);
+      expect(vkPrefs.is_active).toBe(false);
+      expect(vkPrefs.directions).toEqual([]);
+      expect(vkBot.buildVkNotificationKeyboard(vkPrefs)).toContain('Подписаться на уведомления');
+
+      const vkToggleOn = await vkBot.handleVkMessage({
+        peer_id: vkId,
+        payload: JSON.stringify({ cmd: 'notify_toggle' }),
+      });
+      expect(vkToggleOn.prefs.is_active).toBe(true);
+      expect(vkToggleOn.prefs.directions.length).toBe(6);
+      expect(vkBot.buildVkNotificationKeyboard(vkToggleOn.prefs)).toContain('Отписаться от уведомлений');
+
+      const vkToggleOff = await vkBot.handleVkMessage({
+        peer_id: vkId,
+        payload: JSON.stringify({ cmd: 'notify_toggle' }),
+      });
+      expect(vkToggleOff.prefs.is_active).toBe(false);
+
+      // VK text phrases
+      const vkTextSub = await vkBot.handleVkMessage({ peer_id: vkId, text: 'подписаться на уведомления' });
+      expect(vkTextSub.ok).toBe(true);
+      expect(vkTextSub.type).toBe('subscribed');
+      const vkTextUnsub = await vkBot.handleVkMessage({ peer_id: vkId, text: 'отключить уведомления' });
+      expect(vkTextUnsub.ok).toBe(true);
+      expect(vkTextUnsub.type).toBe('unsubscribed');
+    });
   });
 });

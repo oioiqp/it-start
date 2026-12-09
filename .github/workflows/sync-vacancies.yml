@@ -26,4 +26,8 @@ jobs:
         run: npm ci --omit=dev
 
       - name: Parse Telegram channels & career APIs, verify links live, sync Supabase
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          VK_BOT_TOKEN: ${{ secrets.VK_BOT_TOKEN }}
+          VK_GROUP_ID: ${{ secrets.VK_GROUP_ID }}
         run: npm run sync

@@ -1028,5 +1028,18 @@ describe('Vacancy Quality & Link Integrity Verification', () => {
       expect(matchesJan31.length).toBeGreaterThanOrEqual(2);
       expect(htmlTbank).not.toContain('1 февраля 2027');
     });
+
+    it('renders unified bot avatar icon-192.png in Navbar instead of legacy IT text badge', async () => {
+      const { Navbar } = await import('../components/Navbar');
+      const html = renderToString(
+        React.createElement(Navbar, {
+          activeTab: 'internships',
+          setActiveTab: () => {},
+          onOpenSubscribeModal: () => {},
+        })
+      );
+      expect(html).toContain('icon-192.png');
+      expect(html).not.toContain('>IT<');
+    });
   });
 });

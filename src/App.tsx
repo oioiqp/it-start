@@ -1595,11 +1595,11 @@ export function App() {
       >
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs tracking-tight shadow-xs
-              bg-neutral-900 text-white dark:bg-white dark:text-neutral-950"
-            >
-              IT
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}icon-192.png`}
+              alt="IT-Старт"
+              className="w-8 h-8 rounded-xl object-cover shadow-xs ring-1 ring-black/10 dark:ring-white/15"
+            />
             <div>
               <span className="font-bold text-neutral-900 dark:text-neutral-100 font-sans">IT-Старт © 2026</span>
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400">

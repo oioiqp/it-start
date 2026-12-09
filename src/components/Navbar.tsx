@@ -75,12 +75,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           className="flex items-center gap-1.5 pl-1.5 pr-1 sm:pr-2.5 py-1 cursor-pointer select-none group shrink-0"
           title="IT-Старт Главная"
         >
-          <div
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-xs tracking-tight transition-transform duration-200 group-hover:scale-105 shadow-xs
-              bg-neutral-900 text-white dark:bg-white dark:text-black"
-          >
-            IT
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}icon-192.png`}
+            alt="IT-Старт"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shadow-xs ring-1 ring-black/10 dark:ring-white/15 transition-transform duration-200 group-hover:scale-105"
+          />
           <span className="text-xs sm:text-sm font-bold tracking-tight hidden sm:inline text-neutral-900 dark:text-white">
             IT-Старт
           </span>

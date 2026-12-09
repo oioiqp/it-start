@@ -475,7 +475,7 @@ export function buildVkNotificationKeyboard(prefs = {}) {
       [
         {
           type: 'callback',
-          label: isActive ? 'Уведомления: вкл · выключить' : 'Уведомления: выкл · включить',
+          label: isActive ? 'Отписаться от уведомлений' : 'Подписаться на уведомления',
           payload: { cmd: 'notify_toggle' },
           color: isActive ? 'negative' : 'positive',
         },
@@ -846,16 +846,31 @@ export async function registerVkSubscriber(peerId, meta = {}) {
 export async function unregisterVkSubscriber(peerId) {
   const id = String(cleanVkPeerId(peerId));
   const existing = vkUserPrefsStore.get(id) || vkSubscribers.get(id);
+  const nowIso = new Date().toISOString();
   const deleted = vkSubscribers.delete(id);
   mutedVkSubscribers.add(id);
-  if (existing) {
-    vkUserPrefsStore.set(id, { ...existing, is_active: false, subscribed_at: new Date().toISOString() });
-  }
+  vkUserPrefsStore.set(id, {
+    peer_id: id,
+    first_name: existing?.first_name || 'Пользователь VK',
+    username: existing?.username || '',
+    directions: Array.isArray(existing?.directions) ? existing.directions : [...ALL_DIRECTION_IDS],
+    sub_tracks: Array.isArray(existing?.sub_tracks)
+      ? existing.sub_tracks
+      : ALL_DIRECTION_IDS.flatMap((d) => DIRECTION_SUBTRACK_MAP[d] || []),
+    subscribed_at: nowIso,
+    is_active: false,
+  });
 
   try {
     if (supabase && process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
-      await supabase.from('tg_subscriptions').update({ is_active: false }).eq('chat_id', `vk_${id}`);
-      await supabase.from('tg_subscriptions').update({ is_active: false }).eq('chat_id', id);
+      await supabase
+        .from('tg_subscriptions')
+        .update({ is_active: false, updated_at: nowIso })
+        .eq('chat_id', `vk_${id}`);
+      await supabase
+        .from('tg_subscriptions')
+        .update({ is_active: false, updated_at: nowIso })
+        .eq('chat_id', id);
     }
   } catch {
     // Graceful offline fallback
@@ -1560,7 +1575,15 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     if (prefs.is_active) {
       await unregisterVkSubscriber(peerId);
     } else {
-      await registerVkSubscriber(peerId, { ...prefs, is_active: true });
+      const nextDirs =
+        Array.isArray(prefs.directions) && prefs.directions.length > 0
+          ? prefs.directions
+          : [...ALL_DIRECTION_IDS];
+      await registerVkSubscriber(peerId, {
+        ...prefs,
+        directions: nextDirs,
+        is_active: true,
+      });
     }
     return sendVkNotificationSettings(peerId, {}, token, finish, conversationMessageId);
   }
@@ -1638,7 +1661,8 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     const welcomeText =
       `IT-Старт · Привет, ${firstName}!\n\n` +
       `Стажировки и Junior-вакансии с сайтов компаний, hh.ru, Хабра и Telegram-каналов.\n` +
-      `Уведомления: ${notifyLine} · ID ${cleanPeerIdStr}`;
+      `Уведомления: ${notifyLine} · ID ${cleanPeerIdStr}\n` +
+      `Включить или отключить подписку можно кнопкой «Уведомления» (или /notifications).`;
 
     const reply = {
       peer_id: peerId,
@@ -1971,7 +1995,14 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
   }
 
   // 8. «Подписка» / /subscribe
-  if (cmd === 'subscribe' || textClean === '/subscribe' || strippedText === 'подписка' || strippedText === 'подписаться') {
+  if (
+    cmd === 'subscribe' ||
+    textClean === '/subscribe' ||
+    strippedText === 'подписка' ||
+    strippedText === 'подписаться' ||
+    strippedText === 'подписаться на уведомления' ||
+    strippedText === 'включить уведомления'
+  ) {
     const existingPrefs = await getVkUserPrefs(peerId);
     const hasSavedDirs = vkUserPrefsStore.has(cleanPeerIdStr) && Array.isArray(existingPrefs.directions);
     const sub = await registerVkSubscriber(peerId, {
@@ -2015,7 +2046,14 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
   }
 
   // 9. «Отписаться» / /unsubscribe
-  if (cmd === 'unsubscribe' || textClean === '/unsubscribe' || strippedText === 'отписаться') {
+  if (
+    cmd === 'unsubscribe' ||
+    textClean === '/unsubscribe' ||
+    strippedText === 'отписаться' ||
+    strippedText === 'отписаться от уведомлений' ||
+    strippedText === 'отключить уведомления' ||
+    strippedText === 'выключить уведомления'
+  ) {
     await unregisterVkSubscriber(peerId);
 
     const text =

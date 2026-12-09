@@ -4945,12 +4945,17 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
   try {
     if (supabase && !isTestMode && allToSync.length > 0) {
       // Purge stale/broken/duplicate records from Supabase before upserting fresh live ones
-      const { data: existingRows } = await supabase.from('internships').select('id, source_url, title');
+      const hasFreshTelegram = allToSync.some((i) => i.sourceType === 'telegram');
+      const hasFreshNonTelegram = allToSync.some((i) => i.sourceType !== 'telegram');
+      const { data: existingRows } = await supabase.from('internships').select('id, source_url, title, source_type');
       if (Array.isArray(existingRows) && existingRows.length > 0) {
         const freshIds = new Set(allToSync.map((i) => i.id));
         const idsToDelete = existingRows
           .filter((row) => {
             if (!isDirectVacancyUrl(row.source_url)) return true;
+            // Preserve valid existing rows when a channel/site group failed to fetch due to temporary network timeouts
+            if (row.source_type === 'telegram' && !hasFreshTelegram) return false;
+            if (row.source_type !== 'telegram' && !hasFreshNonTelegram) return false;
             // Remove old static seeds / random-suffix HH duplicates unless verified in current scan
             if (row.id.startsWith('int-') || row.id.startsWith('bot-') || row.id.startsWith('site-')) {
               return !freshIds.has(row.id);
@@ -5360,14 +5365,26 @@ export async function registerTgSubscriber(chatId, meta = {}) {
 export async function unregisterTgSubscriber(chatId) {
   const id = String(chatId);
   const existing = tgUserPrefsStore.get(id) || tgSubscribers.get(id);
+  const nowIso = new Date().toISOString();
   tgSubscribers.delete(id);
-  if (existing) {
-    tgUserPrefsStore.set(id, { ...existing, is_active: false, updated_at: new Date().toISOString() });
-  }
+  tgUserPrefsStore.set(id, {
+    chat_id: id,
+    username: existing?.username || '',
+    first_name: existing?.first_name || 'Пользователь Telegram',
+    directions: Array.isArray(existing?.directions) ? existing.directions : [...ALL_DIRECTION_IDS],
+    sub_tracks: Array.isArray(existing?.sub_tracks)
+      ? existing.sub_tracks
+      : ALL_DIRECTION_IDS.flatMap((d) => DIRECTION_SUBTRACK_MAP[d] || []),
+    is_active: false,
+    updated_at: nowIso,
+  });
 
   try {
     if (supabase && process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
-      const { error } = await supabase.from('tg_subscriptions').update({ is_active: false }).eq('chat_id', id);
+      const { error } = await supabase
+        .from('tg_subscriptions')
+        .update({ is_active: false, updated_at: nowIso })
+        .eq('chat_id', id);
       if (error) {
         console.warn('[Telegram Bot] Ошибка отключения подписки в Supabase:', error.message);
         return false;
@@ -5873,7 +5890,10 @@ export async function handleMessage(msg) {
             [{ text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } }],
             [
               { text: 'Войти в браузере', url: webAppUrlWithParams },
-              { text: 'Уведомления', callback_data: 'notify:menu' },
+              {
+                text: syncedSub.is_active ? '🔔 Уведомления: вкл' : '🔔 Подписаться на уведомления',
+                callback_data: 'notify:menu',
+              },
             ],
           ],
         },
@@ -5884,7 +5904,8 @@ export async function handleMessage(msg) {
     const welcomeText =
       `<b>IT-Старт</b> · Привет, ${firstName}\n\n` +
       `Стажировки и Junior-вакансии с сайтов компаний, hh.ru, Хабра и Telegram-каналов.\n` +
-      `Уведомления: ${syncedSub.is_active ? 'включены' : 'выключены'} · ID <code>${chatId}</code>`;
+      `Уведомления: ${syncedSub.is_active ? 'включены' : 'выключены'} · ID <code>${chatId}</code>\n` +
+      `Переключить подписку и выбрать направления можно кнопкой ниже или командой /notifications.`;
 
     const keyboard = {
       inline_keyboard: [
@@ -5900,7 +5921,10 @@ export async function handleMessage(msg) {
         ],
         [
           { text: 'Дедлайны', callback_data: 'deadlines' },
-          { text: 'Уведомления', callback_data: 'notify:menu' },
+          {
+            text: syncedSub.is_active ? '🔔 Уведомления: вкл' : '🔔 Подписаться на уведомления',
+            callback_data: 'notify:menu',
+          },
         ],
       ],
     };
@@ -5945,6 +5969,7 @@ export async function handleMessage(msg) {
     textClean.startsWith('/subscribe ') ||
     strippedText === 'подписка' ||
     strippedText === 'подписаться' ||
+    strippedText === 'подписаться на уведомления' ||
     strippedText === 'включить уведомления'
   ) {
     return sendSubscribe(chatId, firstName, username);
@@ -5955,8 +5980,10 @@ export async function handleMessage(msg) {
     textClean === '/unsubscribe' ||
     textClean.startsWith('/unsubscribe ') ||
     strippedText === 'отписаться' ||
+    strippedText === 'отписаться от уведомлений' ||
     strippedText === 'отписка' ||
-    strippedText === 'отключить уведомления'
+    strippedText === 'отключить уведомления' ||
+    strippedText === 'выключить уведомления'
   ) {
     await unregisterTgSubscriber(chatId);
     await callTelegram('sendMessage', {
@@ -6232,7 +6259,7 @@ export function buildTgNotificationKeyboard(chatId, prefs = {}) {
     inline_keyboard: [
       [
         {
-          text: isActive ? 'Уведомления: вкл · выключить' : 'Уведомления: выкл · включить',
+          text: isActive ? '🔕 Отписаться от уведомлений' : '🔔 Подписаться на уведомления',
           callback_data: 'notify:toggle',
         },
       ],
@@ -6916,12 +6943,17 @@ export async function handleCallbackQuery(query) {
     const prefs = await getTgUserPrefs(chatId, meta);
     const nextActive = !prefs.is_active;
     if (nextActive) {
+      const nextDirs =
+        Array.isArray(prefs.directions) && prefs.directions.length > 0
+          ? prefs.directions
+          : [...ALL_DIRECTION_IDS];
       await registerTgSubscriber(chatId, {
         ...prefs,
         ...meta,
+        directions: nextDirs,
         is_active: true,
       });
-      answerText = '🔔 Уведомления включены!';
+      answerText = '🔔 Вы подписались на уведомления!';
     } else {
       await unregisterTgSubscriber(chatId);
       answerText = '🔕 Уведомления отключены';
@@ -7054,7 +7086,7 @@ async function pollUpdates() {
         { command: 'vacancies', description: 'Стажировки и вакансии' },
         { command: 'companies', description: 'Компании' },
         { command: 'deadlines', description: 'Мои дедлайны и напоминания' },
-        { command: 'notifications', description: 'Уведомления' },
+        { command: 'notifications', description: 'Подписаться / настроить уведомления' },
         { command: 'help', description: 'Помощь' },
       ],
     }).catch(() => {});
