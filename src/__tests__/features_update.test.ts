@@ -133,7 +133,7 @@ describe('IT-Старт Features Update & Polish Suite', () => {
       expect(html).not.toContain('liquid-glass-tile');
     });
 
-    it('renders format icons with clean badges (Дома, В офисе, Гибрид)', () => {
+    it('renders format icons with clean badges (Удалённо, В офисе, Гибрид)', () => {
       const remoteInternship: Internship = { ...SEED_INTERNSHIPS[0], format: 'Удаленно' };
       const officeInternship: Internship = { ...SEED_INTERNSHIPS[0], format: 'Офис' };
       const hybridInternship: Internship = { ...SEED_INTERNSHIPS[0], format: 'Гибрид' };
@@ -147,7 +147,7 @@ describe('IT-Старт Features Update & Polish Suite', () => {
           onOpenPlan: () => {},
         })
       );
-      expect(remoteHtml).toContain('Дома');
+      expect(remoteHtml).toContain('Удалённо');
 
       const officeHtml = renderToString(
         React.createElement(InternshipCard, {
@@ -471,7 +471,7 @@ describe('IT-Старт Features Update & Polish Suite', () => {
       // Constant recruitment must be short "Постоянно"
       expect(constantHtml).toContain('Постоянно');
       expect(constantHtml).not.toContain('Постоянный набор');
-      expect(constantHtml).toContain('Дома');
+      expect(constantHtml).toContain('Удалённо');
     });
 
     it('verifies cleanLocation removes redundant street addresses and trailing format annotations', () => {

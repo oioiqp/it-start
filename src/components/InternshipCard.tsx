@@ -40,17 +40,121 @@ interface InternshipCardProps {
   onRemoveApplication?: (id: string) => void;
 }
 
-// Helper to clean repetitive noise and trailing stack/program descriptions from title
+// Helper to clean repetitive noise, organizational tails and conversational promos from title
 export function cleanVacancyTitle(title: string): string {
   if (!title) return '';
-  // 1. Remove trailing parenthetical details (stack, program, company names)
-  let cleaned = title.replace(/\s*\([^)]*\)\s*$/g, '').trim();
-  // 2. Remove any remaining program/company references in parens
-  cleaned = cleaned.replace(/\s*\([^)]*(?:Контур|Т-Банк|Ozon|Т1|Сбер|Avito|Авито|VK|Яндекс|Directum)[^)]*\)/gi, '').trim();
+
+  let cleaned = String(title)
+    .replace(/\bcтаж/gi, 'стаж')
+    .replace(/\bbitrix\b/gi, 'Bitrix')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Conversational & promo TG post titles -> clean role titles
+  const lower = cleaned.toLowerCase();
+  if (/пишешь на javascript.*разработчика интерфейсов/.test(lower) || /разработчика интерфейсов/.test(lower) && lower.includes('приходи')) {
+    return 'Стажёр Frontend-разработчик';
+  }
+  if (/от стаж[её]ра до мидл\s*ds/.test(lower) || /новый набор на data science bootcamp/.test(lower)) {
+    return 'Стажёр Data Scientist';
+  }
+  if (/стаж[её]р.*инженер по автоматизации тестирования.*qa auto/.test(lower)) {
+    return 'Стажёр QA Automation Engineer (Python / API)';
+  }
+  if (/^стаж[её]р[-\s]+nlp\b/i.test(cleaned)) {
+    return 'Стажёр NLP / ML-инженер';
+  }
+  if (/^стаж[её]р\s+в\s+отдел\s+разработки\s+и\s+развития\s+корпоративных\s+карт/i.test(cleaned)) {
+    return 'Стажёр-разработчик';
+  }
+  if (/^стаж[её]р[-\s]+аналитик\s+в\s+офис\s+цифровизации/i.test(cleaned)) {
+    return 'Стажёр-аналитик';
+  }
+  if (/^стаж[её]р\s+в\s+дирекцию\s+развития\s+ботов/i.test(cleaned)) {
+    return 'Стажёр-разработчик ботов и ИИ';
+  }
+
+  // General fallback for conversational/question TG titles
+  if (/[?]/.test(cleaned) || /^(?:открываем|открыли|новый|приходи|ищем)\s+(?:набор|на стажировк)/i.test(lower)) {
+    if (/(?:frontend|фронтенд|интерфейс|react|vue|angular|javascript)/i.test(lower)) return 'Стажёр Frontend-разработчик';
+    if (/(?:data scien|ml|nlp|machine learning)/i.test(lower)) return 'Стажёр Data Scientist';
+    if (/(?:аналитик|analyst)/i.test(lower)) return 'Стажёр-аналитик';
+    if (/(?:qa|тестиров)/i.test(lower)) return 'Стажёр QA-инженер';
+    if (/(?:devops|sre)/i.test(lower)) return 'Стажёр DevOps / SRE';
+    if (/(?:android|ios|flutter|мобильн|mobile)/i.test(lower)) return 'Стажёр Mobile-разработчик';
+    if (/(?:backend|бэкенд|python|java|golang|go\b|разработчик)/i.test(lower)) return 'Стажёр Backend-разработчик';
+  }
+
+  // 1. Remove trailing square brackets e.g. [МТС Веб Сервисы]
+  cleaned = cleaned.replace(/\s*\[[^\]]+\]\s*$/g, '').trim();
+
+  // 2. Remove comma/dash tails with departments, services, directions or company names
+  cleaned = cleaned
+    .replace(
+      /(?:,\s*|\s+[—–-]\s+)(?:служба|департамент|отдел|управление|дирекция|команда|центр|направление|блок|офис|группа|сектор|лаборатория|трайб|кластер|подразделение|работа в it|ozon\s*bank|ozon\s*банк|ozon\s*tech|т-банк|яндекс|сбер|авито|мтс|vk|контур|directum)(?:\s+.*|$)/gi,
+      ''
+    )
+    .trim();
+
+  // 3. Remove "в департамент / отдел / офис / дирекцию ..." tails
+  cleaned = cleaned
+    .replace(/\s+в\s+(?:департамент|отдел|офис|дирекцию|управление|службу|команду|центр)(?:\s+.*|$)/gi, '')
+    .trim();
+
+  // 4. Remove trailing/company/department parentheses (noise, offices, programs, stacks)
+  cleaned = cleaned
+    .replace(
+      /\s*\([^)]*(?:офис|команд|центр|департамент|служба|отдел|дирекц|трайб|кластер|подразделен|новосибирск|брянск|москва|спб|екатеринбург|контур|т-банк|тинькофф|ozon|т1|сбер|sber|avito|авито|vk|яндекс|yandex|directum|директум|стажировка т1)[^)]*\)/gi,
+      ''
+    )
+    .replace(/\s*\([^)]*\)\s*$/g, '')
+    .trim();
+
+  // 5. Normalize Стажер -> Стажёр and minor casing typos
+  cleaned = cleaned
+    .replace(/(^|\s)стажер(\s|$|-)/g, '$1стажёр$2')
+    .replace(/(^|\s)Стажер(\s|$|-)/g, '$1Стажёр$2')
+    .replace(/Младший Аналитик(?=\s|$)/g, 'Младший аналитик')
+    .replace(/[,:;\-–—\s]+$/g, '')
+    .trim();
+
+  if (cleaned) {
+    cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+
   return cleaned || title;
 }
 
-// Helper to filter out duplicate tags that repeat company name, program names or noise
+const TAG_DISPLAY_MAP: Record<string, string> = {
+  react: 'React',
+  vue: 'Vue',
+  angular: 'Angular',
+  python: 'Python',
+  nodejs: 'Node.js',
+  'node.js': 'Node.js',
+  golang: 'Go',
+  go: 'Go',
+  java: 'Java',
+  auto_qa: 'Auto QA',
+  manual_qa: 'Manual QA',
+  qa: 'QA',
+  cicd_docker: 'Docker / CI/CD',
+  k8s_iac: 'Kubernetes',
+  analytics: 'Аналитика',
+  ml_ai: 'ML / AI',
+  ml: 'ML',
+  data_science: 'Data Science',
+  android: 'Android',
+  ios: 'iOS',
+  flutter: 'Flutter',
+  typescript: 'TypeScript',
+  javascript: 'JavaScript',
+  sql: 'SQL',
+  postgresql: 'PostgreSQL',
+  docker: 'Docker',
+};
+
+// Helper to filter out duplicate tags that repeat company name, source names or noise
 export function cleanVacancyTags(tags: string[], company: string, _title?: string): string[] {
   const companyLower = (company || '').toLowerCase();
   const excludeWords = [
@@ -94,27 +198,38 @@ export function cleanVacancyTags(tags: string[], company: string, _title?: strin
     'старт',
     'финтех',
     'постоянный набор',
+    'telegram',
+    'телеграм',
+    'тг',
+    'tg',
+    'hh.ru',
+    'хабр карьера',
+    'habr',
+    'young&junior',
   ];
 
   const seen = new Set<string>();
   const result: string[] = [];
 
   for (const tag of tags || []) {
-    const tagLower = tag.toLowerCase().trim();
+    const rawTrimmed = String(tag || '').trim();
+    const tagLower = rawTrimmed.toLowerCase();
     if (!tagLower) continue;
 
-    // Skip if it matches company, known programs, or internal deadline markers
+    // Skip if it matches company, known programs, source names, or internal deadline markers
     if (tagLower.startsWith('набор до ')) continue;
     if (excludeWords.some((w) => tagLower === w || tagLower.includes(w))) continue;
     if (companyLower && companyLower.includes(tagLower)) continue;
 
-    if (seen.has(tagLower)) continue;
-    seen.add(tagLower);
+    const displayTag = TAG_DISPLAY_MAP[tagLower] || rawTrimmed;
+    const displayKey = displayTag.toLowerCase();
+    if (seen.has(displayKey)) continue;
+    seen.add(displayKey);
 
-    result.push(tag.trim());
+    result.push(displayTag);
   }
 
-  return result.length > 0 ? result : tags;
+  return result;
 }
 
 // Helper to clean location strings (removes street addresses and redundant format notes)
@@ -212,19 +327,13 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
     }
   };
 
-  const handleRemoveApply = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    triggerHaptic('selection');
-    onRemoveApplication?.(internship.id);
-  };
-
   // Format badge rendering with clean, subtle, minimalist monochrome styling
   const renderFormatBadge = () => {
     let label = 'Гибрид';
     let icon = <Building2 className="w-3 h-3 opacity-60 shrink-0" />;
 
     if (internship.format === 'Удаленно') {
-      label = 'Дома';
+      label = 'Удалённо';
       icon = <Home className="w-3 h-3 opacity-60 shrink-0" />;
     } else if (internship.format === 'Офис') {
       label = 'В офисе';
@@ -271,6 +380,8 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
 
   const cleanedTitle = cleanVacancyTitle(internship.title);
   const cleanedTags = cleanVacancyTags(internship.tags, internship.company, cleanedTitle);
+  const locText = cleanLocation(internship.location);
+  const isRemoteOnlyLoc = /^(удаленно|удалённо|remote)$/i.test(locText);
   const publishedDateText = formatPublishedDate(internship.publishedAt);
   const src = getVacancySourceDetails(
     internship.applyUrl,
@@ -294,71 +405,27 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
     <div className="group relative rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between liquid-glass liquid-glass-interactive overflow-hidden">
       {/* Top row */}
       <div>
-        <div className="flex items-start justify-between gap-2.5 sm:gap-3 mb-2.5">
-          <div className="min-w-0 flex-1">
-            {/* Company & Info button (bound together in inline-flex to prevent wrapping circle) */}
-            <div className="inline-flex items-center gap-1.5 max-w-full min-w-0">
-              <span className="font-bold text-sm text-neutral-950 dark:text-white font-sans tracking-tight truncate min-w-0">
-                {internship.company}
-              </span>
+        {/* Row 1: Company + Star + Salary Pill */}
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3 mb-2">
+          <div className="inline-flex items-center gap-1.5 max-w-full min-w-0 flex-1">
+            <span className="font-bold text-sm text-neutral-950 dark:text-white font-sans tracking-tight truncate min-w-0">
+              {internship.company}
+            </span>
 
-              {/* Information icon: circle with exclamation mark as specified in requirements */}
-              <button
-                type="button"
-                onClick={handleOpenCompanyInfo}
-                className="p-0.5 rounded-full text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                title={`Информация о компании ${internship.company}`}
-                aria-label={`О компании ${internship.company}`}
-              >
-                <CircleAlert className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Clean minimalist metadata row without stray dots */}
-            <div className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 mt-2 flex-wrap font-medium">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 shrink-0">
-                <MapPin className="w-3 h-3 opacity-60 shrink-0" />
-                <span className="truncate max-w-[140px] sm:max-w-[200px]">{cleanLocation(internship.location)}</span>
-              </span>
-              {renderFormatBadge()}
-              {renderRecruitmentChip()}
-              {isTelegramOrigin && (
-                exactPostUrl ? (
-                  <a
-                    href={exactPostUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      triggerHaptic('selection');
-                      openTelegramLinkSmart(exactPostUrl, e);
-                    }}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300 transition-colors shrink-0 cursor-pointer"
-                    title={`Открыть сообщение с вакансией в Telegram: ${exactPostUrl}`}
-                  >
-                    <Send className="w-2.5 h-2.5 shrink-0" />
-                    <span>Telegram</span>
-                  </a>
-                ) : (
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/10 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300 shrink-0"
-                    title={`Спарсено из Telegram-канала ${internship.sourceChannel || ''}`}
-                  >
-                    <Send className="w-2.5 h-2.5 shrink-0" />
-                    <span>Telegram</span>
-                  </span>
-                )
-              )}
-              <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0 ml-0.5">
-                <Calendar className="w-3 h-3 opacity-60 shrink-0" />
-                <span>{publishedDateText}</span>
-              </span>
-            </div>
+            {/* Information icon: circle with exclamation mark as specified in requirements */}
+            <button
+              type="button"
+              onClick={handleOpenCompanyInfo}
+              className="p-0.5 rounded-full text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              title={`Информация о компании ${internship.company}`}
+              aria-label={`О компании ${internship.company}`}
+            >
+              <CircleAlert className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          {/* Right Header Capsule: Favorite Star & Clean Salary Pill (without "оплата") */}
+          {/* Right Header Capsule: Favorite Star & Clean Salary Pill */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Yellow Favorite Star */}
             <button
               type="button"
               onClick={handleToggleFavorite}
@@ -377,7 +444,6 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
               />
             </button>
 
-            {/* Salary badge (clean, without word "оплата") */}
             <div className="text-right shrink-0">
               <span className="px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-bold block liquid-glass-pill text-neutral-900 dark:text-white tracking-tight">
                 {formatSalary(internship.salary)}
@@ -386,35 +452,29 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
           </div>
         </div>
 
+        {/* Row 2: Full-width uniform metadata strip (same layout across all cards) */}
+        <div className="flex items-center gap-1.5 flex-wrap mb-3 text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
+          {!isRemoteOnlyLoc && locText && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 shrink-0">
+              <MapPin className="w-3 h-3 opacity-60 shrink-0" />
+              <span className="truncate max-w-[140px] sm:max-w-[180px]">{locText}</span>
+            </span>
+          )}
+          {renderFormatBadge()}
+          {renderRecruitmentChip()}
+          <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0 ml-0.5">
+            <Calendar className="w-3 h-3 opacity-60 shrink-0" />
+            <span>{publishedDateText}</span>
+          </span>
+        </div>
+
         {/* Position Title (clean and concise with standardized line-clamp) */}
         <h3 className="text-sm sm:text-base font-bold transition-colors tracking-tight line-clamp-2 min-h-[2.5rem] sm:min-h-[2.75rem] mb-2 leading-snug text-neutral-950 group-hover:text-black dark:text-white dark:group-hover:text-neutral-100 font-sans">
           {cleanedTitle}
         </h3>
 
-        {/* Applied vacancy notice if user applied: subtle and clean */}
-        {isApplied && (
-          <div className="mb-3 px-3 py-1.5 rounded-xl liquid-glass-subtle border border-black/5 dark:border-white/10 text-neutral-700 dark:text-neutral-300 flex items-center justify-between text-xs font-semibold">
-            <div className="flex items-center gap-2 truncate min-w-0">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-neutral-600 dark:text-neutral-400" />
-              <span className="truncate">
-                Отклик подан {appliedDeadline ? `• ${appliedDeadline}` : ''}
-              </span>
-            </div>
-            {onRemoveApplication && (
-              <button
-                type="button"
-                onClick={handleRemoveApply}
-                className="text-[11px] text-neutral-400 hover:text-red-500 underline ml-2 shrink-0 cursor-pointer"
-                title="Удалить из трекера откликов"
-              >
-                Отменить
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Clean Tech Stack Tags (filtered against company name & title repetitions) */}
-        <div className="flex flex-wrap gap-1.5 mb-3.5">
+        {/* Clean Tech Stack Tags (filtered against company name, noise & Telegram repeats) */}
+        <div className="min-h-[28px] flex flex-wrap items-center gap-1.5 mb-3">
           {cleanedTags.slice(0, 4).map((tag, idx) => (
             <span
               key={idx}
@@ -476,144 +536,151 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
           </div>
         </div>
 
-        {/* Source and Actions */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          {isTelegramOrigin ? (
-            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-              <a
-                href={exactPostUrl || src.officialChannelUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openTelegramLinkSmart(exactPostUrl || src.officialChannelUrl, e);
-                }}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors truncate max-w-[140px]"
-                title={
-                  exactPostUrl
-                    ? `Перейти к сообщению в Telegram-канале ${src.officialChannelHandle}: ${exactPostUrl}`
-                    : `Перейти в Telegram-канал / группу: ${src.officialChannelHandle}`
-                }
-              >
-                <Send className="w-3 h-3 shrink-0 text-sky-600 dark:text-sky-400" />
-                <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
-                  {src.officialChannelHandle}
-                </span>
-              </a>
-              {secondarySiteHref && (
+        {/* Source and Actions (fixed-height action bar: zero layout shift on apply click) */}
+        <div className="space-y-2.5">
+          <div className="min-h-[20px] flex items-center justify-between gap-2">
+            {isTelegramOrigin ? (
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                 <a
-                  href={secondarySiteHref}
+                  href={exactPostUrl || src.officialChannelUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-black dark:bg-white/10 dark:text-neutral-300 transition-colors shrink-0"
-                  title={`Открыть страницу отклика на сайте: ${secondarySiteHref}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openTelegramLinkSmart(exactPostUrl || src.officialChannelUrl, e);
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors truncate max-w-[160px]"
+                  title={
+                    exactPostUrl
+                      ? `Перейти к сообщению в канале ${src.officialChannelHandle}: ${exactPostUrl}`
+                      : `Перейти в канал: ${src.officialChannelHandle}`
+                  }
                 >
-                  <span>Сайт</span>
-                  <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                  <Send className="w-3 h-3 shrink-0 text-sky-600 dark:text-sky-400" />
+                  <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
+                    {src.officialChannelHandle}
+                  </span>
                 </a>
-              )}
-            </div>
-          ) : (
-            <a
-              href={src.badgeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-[11px] font-semibold truncate min-w-0 text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors"
-              title={src.badgeTooltip}
-            >
-              <Globe className="w-3.5 h-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
-              <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
-                {src.badgeLabel}
-              </span>
-            </a>
-          )}
+                {secondarySiteHref && (
+                  <a
+                    href={secondarySiteHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-black dark:bg-white/10 dark:text-neutral-300 transition-colors shrink-0"
+                    title={`Открыть страницу отклика на сайте: ${secondarySiteHref}`}
+                  >
+                    <span>Сайт</span>
+                    <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                  </a>
+                )}
+              </div>
+            ) : (
+              <a
+                href={src.badgeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-[11px] font-semibold truncate min-w-0 text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors"
+                title={src.badgeTooltip}
+              >
+                <Globe className="w-3.5 h-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
+                <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
+                  {src.badgeLabel}
+                </span>
+              </a>
+            )}
+          </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
-            {/* Minimalist Tracker Toggle */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                triggerHaptic('selection');
-                if (isApplied) {
-                  onRemoveApplication?.(internship.id);
-                } else {
-                  onApplyVacancy?.(internship);
-                }
-              }}
-              className={`flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 cursor-pointer ${
-                isApplied
-                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-xs'
-                  : 'liquid-glass-pill hover:bg-white/50 text-neutral-700 dark:text-neutral-300'
-              }`}
-              title={isApplied ? 'Отклик уже в трекере (нажмите, чтобы убрать)' : 'Отметить отклик в трекере откликов'}
-            >
-              <CheckCircle2 className={`w-3.5 h-3.5 ${isApplied ? 'text-white dark:text-neutral-950' : 'text-neutral-400'}`} />
-              <span className="hidden sm:inline">{isApplied ? 'В откликах' : 'Откликнулся'}</span>
-            </button>
+          <div className="min-h-[38px] flex items-center justify-end">
+            {showApplyConfirm && !isApplied ? (
+              <div className="w-full h-[38px] px-3 rounded-full liquid-glass-subtle border border-black/5 dark:border-white/10 flex items-center justify-between gap-2 text-xs animate-fade-in">
+                <span className="text-neutral-700 dark:text-neutral-300 font-medium truncate">
+                  Добавить в отклики?
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic('success');
+                      onApplyVacancy?.(internship);
+                      setShowApplyConfirm(false);
+                    }}
+                    className="px-3 py-1 rounded-full text-[11px] font-semibold bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 transition-all active:scale-95 cursor-pointer shadow-xs"
+                  >
+                    Да
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowApplyConfirm(false);
+                    }}
+                    className="p-1 rounded-full text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                    title="Закрыть"
+                    aria-label="Закрыть"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="w-full flex items-center justify-end gap-1.5 sm:gap-2">
+                {/* Minimalist Tracker Toggle */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    triggerHaptic('selection');
+                    if (isApplied) {
+                      onRemoveApplication?.(internship.id);
+                    } else {
+                      onApplyVacancy?.(internship);
+                    }
+                  }}
+                  className={`flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 cursor-pointer ${
+                    isApplied
+                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-xs'
+                      : 'liquid-glass-pill hover:bg-white/50 text-neutral-700 dark:text-neutral-300'
+                  }`}
+                  title={
+                    isApplied
+                      ? `Отклик в трекере${appliedDeadline ? ` (${appliedDeadline})` : ''} — нажмите, чтобы убрать`
+                      : 'Отметить отклик в трекере откликов'
+                  }
+                >
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${isApplied ? 'text-white dark:text-neutral-950' : 'text-neutral-400'}`} />
+                  <span className="hidden sm:inline">{isApplied ? 'В откликах' : 'Откликнулся'}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={handleOpenPlan}
-              className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 liquid-glass-pill hover:bg-white/50 text-neutral-800 dark:text-neutral-200 cursor-pointer"
-            >
-              <GraduationCap className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
-              <span>План</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={handleOpenPlan}
+                  className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 liquid-glass-pill hover:bg-white/50 text-neutral-800 dark:text-neutral-200 cursor-pointer"
+                >
+                  <GraduationCap className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
+                  <span>План</span>
+                </button>
 
-            <a
-              href={primaryApplyHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                handleApplyClick();
-                if (primaryApplyHref.includes('t.me/')) {
-                  openTelegramLinkSmart(primaryApplyHref, e);
-                }
-              }}
-              className="flex items-center gap-1.5 px-4 sm:px-5 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-900 shadow-xs cursor-pointer"
-              title={isTelegramOrigin && exactPostUrl ? `Перейти к посту в Telegram: ${exactPostUrl}` : src.actionLabel}
-            >
-              <span>{isTelegramOrigin && exactPostUrl ? 'К посту в TG' : 'Отклик'}</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
+                <a
+                  href={primaryApplyHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    handleApplyClick();
+                    if (primaryApplyHref.includes('t.me/')) {
+                      openTelegramLinkSmart(primaryApplyHref, e);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 px-4 sm:px-5 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-900 shadow-xs cursor-pointer"
+                  title={isTelegramOrigin && exactPostUrl ? `Перейти к посту в Telegram: ${exactPostUrl}` : src.actionLabel}
+                >
+                  <span>{isTelegramOrigin && exactPostUrl ? 'К посту в TG' : 'Отклик'}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
           </div>
         </div>
-
-        {/* Sleek Minimal Post-Apply Confirmation */}
-        {showApplyConfirm && !isApplied && (
-          <div className="mt-2.5 px-3 py-2 rounded-xl liquid-glass-subtle border border-black/5 dark:border-white/10 flex items-center justify-between gap-2 text-xs animate-fade-in">
-            <span className="text-neutral-700 dark:text-neutral-300 font-medium truncate">
-              Добавить в отклики?
-            </span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  triggerHaptic('success');
-                  onApplyVacancy?.(internship);
-                  setShowApplyConfirm(false);
-                }}
-                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 transition-all active:scale-95 cursor-pointer shadow-xs"
-              >
-                Да
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowApplyConfirm(false);
-                }}
-                className="p-1 rounded-full text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                title="Закрыть"
-                aria-label="Закрыть"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

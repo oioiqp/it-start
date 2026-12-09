@@ -20,7 +20,7 @@ import {
 } from '../lib/vacancyUrl';
 import { SEED_INTERNSHIPS } from '../data/internships';
 import { MONITORED_WEBSITES_LIST } from '../data/channels';
-import { InternshipCard } from '../components/InternshipCard';
+import { InternshipCard, cleanVacancyTitle, cleanVacancyTags } from '../components/InternshipCard';
 import { ApplicationsView } from '../components/ApplicationsView';
 import type { JobApplication, UserProgress } from '../types';
 
@@ -833,10 +833,37 @@ describe('Vacancy Quality & Link Integrity Verification', () => {
         })
       );
 
-      // Chip "Telegram", channel "@young_june" and "К посту в TG" button must all link straight to message 3706
+      // Channel "@young_june" and "К посту в TG" button must both link straight to message 3706, without redundant "Telegram" chip/tag
       const postHrefMatches = html.match(/href="https:\/\/t\.me\/young_june\/3706"/g) || [];
-      expect(postHrefMatches.length).toBeGreaterThanOrEqual(3);
+      expect(postHrefMatches.length).toBeGreaterThanOrEqual(2);
       expect(html).not.toContain('href="https://t.me/young_june"');
+      expect(html).not.toContain('>Telegram<');
+    });
+
+    it('cleans noisy department tails, conversational TG titles, Telegram tags and non-IT robotics roles', async () => {
+      // @ts-ignore
+      const { normalizeVacancyTitle } = await import('../../bot/bot.mjs');
+
+      const cases: Array<[string, string]> = [
+        ['Junior Frontend разработчик, Служба разработки электронного магазина', 'Junior Frontend разработчик'],
+        ['Пишешь на JavaScript? Приходи на стажировку для разработчика интерфейсов', 'Стажёр Frontend-разработчик'],
+        ['От стажёра до мидл DS-инженера за год', 'Стажёр Data Scientist'],
+        ['Младший аналитик-разработчик Python, департамент казначейства', 'Младший аналитик-разработчик Python'],
+        ['DWH Developer (офис Брянск)', 'DWH Developer'],
+        ['Стажёр-NLP в департамент по разработке моделей', 'Стажёр NLP / ML-инженер'],
+        ['Младший Аналитик данных [МТС Веб Сервисы]', 'Младший аналитик данных'],
+      ];
+
+      for (const [raw, expected] of cases) {
+        expect(cleanVacancyTitle(raw)).toBe(expected);
+        expect(normalizeVacancyTitle(raw)).toBe(expected);
+      }
+
+      const cleanedTags = cleanVacancyTags(['REACT', 'Telegram', 'Стажировка'], 'QazCloud');
+      expect(cleanedTags).toContain('React');
+      expect(cleanedTags).not.toContain('Telegram');
+
+      expect(isStrictVacancyPost('Инженер по эксплуатации автономных роботов', '')).toBe(false);
     });
 
     it('openTelegramLinkSmart calls WebApp.openTelegramLink only inside Telegram Mini App and lets browsers use native href', () => {

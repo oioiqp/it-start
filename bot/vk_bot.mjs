@@ -42,6 +42,7 @@ import {
   resolveChannelHandle,
   getCompanySegmentBot,
   getVacancySourceCategoryBot,
+  normalizeVacancyTitle,
 } from './bot.mjs';
 
 export {
@@ -335,19 +336,15 @@ export const MAIN_VK_INLINE_KEYBOARD = createVkKeyboard({
   inline: true,
   buttons: [
     [
-      { label: '🚀 Открыть IT-Старт (Mini App)', app_id: VK_APP_ID },
+      { label: 'Открыть IT-Старт', app_id: VK_APP_ID },
     ],
     [
-      { label: '💼 Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
-      { label: '🏢 Компании', payload: { cmd: 'companies' }, color: 'primary' },
+      { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+      { label: 'Компании', payload: { cmd: 'companies' }, color: 'primary' },
     ],
     [
-      { label: '🔔 Уведомления', payload: { cmd: 'notifications' }, color: 'positive' },
-      { label: '🗺 Роадмапы', payload: { cmd: 'roadmaps' }, color: 'secondary' },
-      { label: '❓ Вопросы', payload: { cmd: 'questions' }, color: 'secondary' },
-    ],
-    [
-      { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+      { label: 'Уведомления', payload: { cmd: 'notifications' }, color: 'positive' },
+      { label: 'Сайт', link: PUBLIC_WEB_URL },
     ],
   ],
 });
@@ -357,20 +354,15 @@ export const MAIN_VK_KEYBOARD = createVkKeyboard({
   oneTime: false,
   buttons: [
     [
-      { label: '🚀 Запустить IT-Старт', app_id: VK_APP_ID },
+      { label: 'Открыть IT-Старт', app_id: VK_APP_ID },
     ],
     [
-      { label: '💼 Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
-      { label: '🏢 Компании', payload: { cmd: 'companies' }, color: 'primary' },
+      { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+      { label: 'Компании', payload: { cmd: 'companies' }, color: 'secondary' },
     ],
     [
-      { label: '🔔 Уведомления', payload: { cmd: 'notifications' }, color: 'positive' },
-      { label: '🗺 Роадмапы', payload: { cmd: 'roadmaps' }, color: 'secondary' },
-      { label: '❓ Вопросы', payload: { cmd: 'questions' }, color: 'secondary' },
-    ],
-    [
-      { label: '📊 Статус', payload: { cmd: 'status' }, color: 'secondary' },
-      { label: 'ℹ️ Помощь', payload: { cmd: 'help' }, color: 'secondary' },
+      { label: 'Уведомления', payload: { cmd: 'notifications' }, color: 'secondary' },
+      { label: 'Помощь', payload: { cmd: 'help' }, color: 'secondary' },
     ],
   ],
 });
@@ -379,22 +371,22 @@ export const VACANCIES_VK_KEYBOARD = createVkKeyboard({
   inline: true,
   buttons: [
     [
-      { label: '🚀 Открыть в Mini App', app_id: VK_APP_ID },
+      { label: 'Открыть в Mini App', app_id: VK_APP_ID },
     ],
     [
-      { label: '💳 Финтех', payload: { cmd: 'vacancies', filter: 'fintech' }, color: 'primary' },
-      { label: '💻 IT-компании', payload: { cmd: 'vacancies', filter: 'it' }, color: 'primary' },
-      { label: '💬 Telegram', payload: { cmd: 'vacancies', source: 'telegram' }, color: 'positive' },
+      { label: 'Финтех', payload: { cmd: 'vacancies', filter: 'fintech' }, color: 'primary' },
+      { label: 'IT-компании', payload: { cmd: 'vacancies', filter: 'it' }, color: 'primary' },
+      { label: 'Telegram', payload: { cmd: 'vacancies', source: 'telegram' }, color: 'positive' },
     ],
     [
-      { label: '💻 Frontend', payload: { cmd: 'direction', id: 'frontend' }, color: 'secondary' },
-      { label: '⚙️ Backend', payload: { cmd: 'direction', id: 'backend' }, color: 'secondary' },
-      { label: '📱 Mobile', payload: { cmd: 'direction', id: 'mobile' }, color: 'secondary' },
+      { label: 'Frontend', payload: { cmd: 'direction', id: 'frontend' }, color: 'secondary' },
+      { label: 'Backend', payload: { cmd: 'direction', id: 'backend' }, color: 'secondary' },
+      { label: 'Mobile', payload: { cmd: 'direction', id: 'mobile' }, color: 'secondary' },
     ],
     [
-      { label: '🤖 Data Science', payload: { cmd: 'direction', id: 'data_science' }, color: 'secondary' },
-      { label: '🧪 QA', payload: { cmd: 'direction', id: 'qa' }, color: 'secondary' },
-      { label: '☁️ DevOps', payload: { cmd: 'direction', id: 'devops' }, color: 'secondary' },
+      { label: 'DS / ML', payload: { cmd: 'direction', id: 'data_science' }, color: 'secondary' },
+      { label: 'QA', payload: { cmd: 'direction', id: 'qa' }, color: 'secondary' },
+      { label: 'DevOps', payload: { cmd: 'direction', id: 'devops' }, color: 'secondary' },
     ],
   ],
 });
@@ -402,79 +394,67 @@ export const VACANCIES_VK_KEYBOARD = createVkKeyboard({
 export function buildVkVacanciesKeyboard(filter = 'all', sourceFilter = 'all', page = 0, totalPages = 1) {
   const f = String(filter || 'all').toLowerCase();
   const s = String(sourceFilter || 'all').toLowerCase();
-  const rows = [
-    [
-      {
-        type: 'callback',
-        label: f === 'all' ? '• Все' : 'Все',
-        payload: { cmd: 'vacancies', filter: 'all', source: s, page: 0 },
-        color: f === 'all' ? 'primary' : 'secondary',
-      },
-      {
-        type: 'callback',
-        label: f === 'fintech' ? '• Финтех' : '💳 Финтех',
-        payload: { cmd: 'vacancies', filter: 'fintech', source: s, page: 0 },
-        color: f === 'fintech' ? 'primary' : 'secondary',
-      },
-      {
-        type: 'callback',
-        label: f === 'it' ? '• IT' : '💻 IT',
-        payload: { cmd: 'vacancies', filter: 'it', source: s, page: 0 },
-        color: f === 'it' ? 'primary' : 'secondary',
-      },
-    ],
-    [
-      {
-        type: 'callback',
-        label: s === 'all' ? '• Все ист.' : 'Все ист.',
-        payload: { cmd: 'vacancies', filter: f, source: 'all', page: 0 },
-        color: s === 'all' ? 'positive' : 'secondary',
-      },
-      {
-        type: 'callback',
-        label: s === 'official' ? '• Оф. сайты' : '🌐 Оф. сайты',
-        payload: { cmd: 'vacancies', filter: f, source: 'official', page: 0 },
-        color: s === 'official' ? 'positive' : 'secondary',
-      },
-      {
-        type: 'callback',
-        label: s === 'telegram' ? '• Telegram' : '💬 Telegram',
-        payload: { cmd: 'vacancies', filter: f, source: 'telegram', page: 0 },
-        color: s === 'telegram' ? 'positive' : 'secondary',
-      },
-      {
-        type: 'callback',
-        label: s === 'hh' ? '• hh.ru' : '📄 hh.ru',
-        payload: { cmd: 'vacancies', filter: f, source: 'hh', page: 0 },
-        color: s === 'hh' ? 'positive' : 'secondary',
-      },
-    ],
-  ];
+  const rows = [];
 
-  const bottomRow = [];
-  if (totalPages > 1 && page > 0) {
-    bottomRow.push({
-      type: 'callback',
-      label: '⬅️ Назад',
-      payload: { cmd: 'vacancies', filter: f, source: s, page: page - 1 },
-      color: 'secondary',
-    });
+  if (totalPages > 1) {
+    const navRow = [];
+    if (page > 0) {
+      navRow.push({
+        type: 'callback',
+        label: '←',
+        payload: { cmd: 'vacancies', filter: f, source: s, page: page - 1 },
+        color: 'secondary',
+      });
+    }
+    if (page < totalPages - 1) {
+      navRow.push({
+        type: 'callback',
+        label: '→',
+        payload: { cmd: 'vacancies', filter: f, source: s, page: page + 1 },
+        color: 'secondary',
+      });
+    }
+    if (navRow.length > 0) rows.push(navRow);
   }
-  if (totalPages > 1 && page < totalPages - 1) {
-    bottomRow.push({
-      type: 'callback',
-      label: 'Вперёд ➡️',
-      payload: { cmd: 'vacancies', filter: f, source: s, page: page + 1 },
-      color: 'secondary',
-    });
+
+  rows.push([
+    { type: 'callback', label: 'Фильтры', payload: { cmd: 'vacfilters', filter: f, source: s }, color: 'primary' },
+    { type: 'callback', label: 'Компании', payload: { cmd: 'companies' }, color: 'secondary' },
+    { type: 'callback', label: 'Уведомления', payload: { cmd: 'notifications' }, color: 'secondary' },
+  ]);
+
+  if (f !== 'all' || s !== 'all') {
+    rows.push([
+      { type: 'callback', label: 'Сбросить фильтры', payload: { cmd: 'vacancies', filter: 'all', source: 'all', page: 0 }, color: 'secondary' },
+    ]);
+  } else {
+    rows.push([{ label: 'Открыть в Mini App', app_id: VK_APP_ID }]);
   }
-  bottomRow.push({ type: 'callback', label: '🏢 Компании', payload: { cmd: 'companies' }, color: 'primary' });
-  if (bottomRow.length < 3) {
-    bottomRow.push({ type: 'callback', label: '🔔 Пуши', payload: { cmd: 'notifications' }, color: 'positive' });
-  }
-  rows.push(bottomRow);
 
   return createVkKeyboard({ inline: true, buttons: rows });
+}
+
+export function buildVkFiltersKeyboard(filter = 'all', sourceFilter = 'all') {
+  const f = String(filter || 'all').toLowerCase();
+  const s = String(sourceFilter || 'all').toLowerCase();
+  const dirBtn = (label, id) => ({
+    type: 'callback',
+    label: f === id ? `✓ ${label}` : label,
+    payload: { cmd: 'vacancies', filter: id, source: s, page: 0 },
+    color: f === id ? 'primary' : 'secondary',
+  });
+  return createVkKeyboard({
+    inline: true,
+    buttons: [
+      [dirBtn('Frontend', 'frontend'), dirBtn('Backend', 'backend'), dirBtn('Mobile', 'mobile')],
+      [dirBtn('DS / ML', 'data_science'), dirBtn('QA', 'qa'), dirBtn('DevOps', 'devops')],
+      [
+        { type: 'callback', label: f === 'fintech' ? '✓ Финтех' : 'Финтех', payload: { cmd: 'vacancies', filter: 'fintech', source: s, page: 0 }, color: f === 'fintech' ? 'primary' : 'secondary' },
+        { type: 'callback', label: s === 'telegram' ? '✓ Telegram' : 'Telegram', payload: { cmd: 'vacancies', filter: f, source: s === 'telegram' ? 'all' : 'telegram', page: 0 }, color: s === 'telegram' ? 'positive' : 'secondary' },
+        { type: 'callback', label: '← Назад', payload: { cmd: 'vacancies', filter: f, source: s, page: 0 }, color: 'primary' },
+      ],
+    ],
+  });
 }
 
 export function buildVkNotificationKeyboard(prefs = {}) {
@@ -482,7 +462,7 @@ export function buildVkNotificationKeyboard(prefs = {}) {
   const isActive = Boolean(prefs.is_active);
   const dirBtn = (id) => ({
     type: 'callback',
-    label: `${selected.has(id) ? '✅' : '⬜'} ${SHORT_DIRECTION_LABELS[id] || id}`,
+    label: `${selected.has(id) ? '✓' : '·'} ${SHORT_DIRECTION_LABELS[id] || id}`,
     payload: { cmd: 'notify_dir', id },
     color: selected.has(id) ? 'positive' : 'secondary',
   });
@@ -493,7 +473,7 @@ export function buildVkNotificationKeyboard(prefs = {}) {
       [
         {
           type: 'callback',
-          label: isActive ? '🔕 Выключить пуш-уведомления' : '🔔 Включить пуш-уведомления',
+          label: isActive ? 'Уведомления: вкл · выключить' : 'Уведомления: выкл · включить',
           payload: { cmd: 'notify_toggle' },
           color: isActive ? 'negative' : 'positive',
         },
@@ -501,123 +481,95 @@ export function buildVkNotificationKeyboard(prefs = {}) {
       [dirBtn('frontend'), dirBtn('backend'), dirBtn('mobile')],
       [dirBtn('data_science'), dirBtn('qa'), dirBtn('devops')],
       [
-        { type: 'callback', label: '✅ Все', payload: { cmd: 'notify_all' }, color: 'primary' },
-        { type: 'callback', label: '🗑 Сброс', payload: { cmd: 'notify_clear' }, color: 'secondary' },
-        { type: 'callback', label: '💼 Вакансии', payload: { cmd: 'vacancies' }, color: 'primary' },
+        { type: 'callback', label: 'Все', payload: { cmd: 'notify_all' }, color: 'primary' },
+        { type: 'callback', label: 'Сброс', payload: { cmd: 'notify_clear' }, color: 'secondary' },
+        { type: 'callback', label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
       ],
     ],
   });
 }
 
-// Grouped Fintech (row 1) vs IT companies (rows 2-3), 10 buttons total
+// Grouped compact companies grid (10 buttons max)
 export const COMPANIES_VK_KEYBOARD = createVkKeyboard({
   inline: true,
   buttons: [
     [
-      { label: '💳 Т-Банк', payload: { cmd: 'company', id: 'tbank' }, color: 'positive' },
-      { label: '🟢 Сбер', payload: { cmd: 'company', id: 'sber' }, color: 'positive' },
+      { label: 'Т-Банк', payload: { cmd: 'company', id: 'tbank' }, color: 'positive' },
+      { label: 'Сбер', payload: { cmd: 'company', id: 'sber' }, color: 'positive' },
+      { label: 'Яндекс', payload: { cmd: 'company', id: 'yandex' }, color: 'primary' },
     ],
     [
-      { label: '🔍 Яндекс', payload: { cmd: 'company', id: 'yandex' }, color: 'primary' },
-      { label: '🏢 Т1', payload: { cmd: 'company', id: 't1' }, color: 'primary' },
-      { label: '💼 Контур', payload: { cmd: 'company', id: 'kontur' }, color: 'primary' },
-      { label: '📦 Ozon', payload: { cmd: 'company', id: 'ozon' }, color: 'primary' },
+      { label: 'Т1', payload: { cmd: 'company', id: 't1' }, color: 'primary' },
+      { label: 'Контур', payload: { cmd: 'company', id: 'kontur' }, color: 'primary' },
+      { label: 'Ozon', payload: { cmd: 'company', id: 'ozon' }, color: 'primary' },
     ],
     [
-      { label: '⚡ Directum', payload: { cmd: 'company', id: 'directum' }, color: 'secondary' },
-      { label: '🟣 Авито', payload: { cmd: 'company', id: 'avito' }, color: 'secondary' },
-      { label: '🔷 VK', payload: { cmd: 'company', id: 'vk' }, color: 'secondary' },
+      { label: 'Directum', payload: { cmd: 'company', id: 'directum' }, color: 'secondary' },
+      { label: 'Авито', payload: { cmd: 'company', id: 'avito' }, color: 'secondary' },
+      { label: 'VK', payload: { cmd: 'company', id: 'vk' }, color: 'secondary' },
     ],
     [
-      { label: '🚀 Открыть в Mini App', app_id: VK_APP_ID },
+      { label: 'Открыть в Mini App', app_id: VK_APP_ID },
     ],
   ],
 });
 
 export function formatVkVacancyMessage(item) {
   if (!item) return '';
-  const tagsStr = Array.isArray(item.tags) ? item.tags.slice(0, 4).join(' • ') : '';
-  const desc = item.description ? `\n📝 ${item.description.slice(0, 160)}...` : '';
+  const cleanTitle = normalizeVacancyTitle(item.title || '', item.description || '', item.company);
   const url = item.applyUrl || item.url || GITHUB_PAGES_URL;
-
-  const channel = resolveChannelHandle(item.sourceChannel || item.channel, item.company);
   return (
-    `💼 ${item.company} — ${item.title}\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `💰 Зарплата: ${formatSalary(item.salary)}\n` +
-    `📍 Формат: ${formatLocation(item)}\n` +
-    `📢 Источник: ${channel}\n` +
-    (tagsStr ? `🏷 Стек: ${tagsStr}\n` : '') +
-    desc +
-    `\n\n🔗 Подробнее и отклик: ${url}`
+    `${item.company} — ${cleanTitle}\n` +
+    `${formatSalary(item.salary)} · ${formatLocation(item)}\n` +
+    `Отклик: ${url}`
   );
 }
 
 /**
- * Format a paginated list of vacancies for VK chat
+ * Format a paginated list of vacancies for VK chat (minimalist)
  */
-export function formatVkVacanciesList(items = [], title = 'Актуальные стажировки', limit = 5, page = 0) {
+export function formatVkVacanciesList(items = [], title = 'Актуальные стажировки', limit = 4, page = 0) {
   const totalPages = Math.max(1, Math.ceil(items.length / limit));
   const safePage = Math.max(0, Math.min(Number(page) || 0, totalPages - 1));
   const slice = items.slice(safePage * limit, (safePage + 1) * limit);
 
   if (slice.length === 0) {
     return (
-      `🔍 ${title} (0)\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `По выбранному фильтру стажировок пока не найдено.\n` +
-      `Попробуйте выбрать «Все» или другой источник на клавиатуре ниже, либо откройте каталог в VK Mini App!`
+      `${title} (0)\n\n` +
+      `По выбранному фильтру пока ничего не найдено. Попробуйте изменить фильтры или открыть Mini App.`
     );
   }
 
-  let text = `🔥 ${title} (${items.length}) • Стр. ${safePage + 1}/${totalPages}:\n`;
-  text += '━━━━━━━━━━━━━━━━━━━━\n\n';
+  let text = `${title} · ${items.length}\n`;
+  text += `Стр. ${safePage + 1} из ${totalPages}\n\n`;
 
   slice.forEach((item, idx) => {
     const globalNum = safePage * limit + idx + 1;
     const verifiedApplyUrl = item.applyUrl || item.url || PUBLIC_WEB_URL;
-    const channel = resolveChannelHandle(item.sourceChannel || item.channel, item.company);
     const loc = formatLocation(item);
     const srcCat = getVacancySourceCategoryBot(item);
-    const segBadge = getCompanySegmentBot(item.company || item.companyId) === 'fintech' ? '💳' : '💻';
     const tgPostUrl =
       item.sourcePostUrl && item.sourcePostUrl.includes('t.me/')
         ? item.sourcePostUrl
         : verifiedApplyUrl.includes('t.me/')
         ? verifiedApplyUrl
         : '';
+    const deadlinePart =
+      item.recruitmentType === 'scheduled' && item.applicationDeadline
+        ? ` · ${item.applicationDeadline}`
+        : '';
+    const cleanTitle = normalizeVacancyTitle(item.title || '', item.description || '', item.company);
 
-    text += `[${globalNum}] ${segBadge} ${item.company}\n`;
-    text += `💼 ${item.title}\n`;
-    text += `💰 ${formatSalary(item.salary)} | 📍 ${loc}\n`;
-    if (item.recruitmentType === 'scheduled' && item.applicationDeadline) {
-      text += `⏳ Набор: ${item.applicationDeadline}\n`;
-    }
-    if (Array.isArray(item.tags) && item.tags.length > 0) {
-      text += `🏷 Стек: ${item.tags.slice(0, 4).join(' • ')}\n`;
-    }
+    text += `${globalNum}. ${item.company} — ${cleanTitle}\n`;
+    text += `${formatSalary(item.salary)} · ${loc}${deadlinePart}\n`;
     if (srcCat === 'telegram' && tgPostUrl) {
-      text += `💬 К посту в TG (${channel}) ➔ ${tgPostUrl}\n`;
-      if (verifiedApplyUrl && verifiedApplyUrl !== tgPostUrl && !verifiedApplyUrl.includes('t.me/')) {
-        text += `🌐 Сайт подачи ➔ ${verifiedApplyUrl}\n`;
-      }
+      text += `К посту в TG → ${tgPostUrl}\n\n`;
     } else {
-      const sourceLabel =
-        srcCat === 'hh'
-          ? '📄 hh.ru'
-          : srcCat === 'habr'
-          ? '📘 Хабр Карьера'
-          : `🌐 Оф. сайт ${item.company}`;
-      text += `${sourceLabel} ➔ ${verifiedApplyUrl}\n`;
+      text += `Вакансия → ${verifiedApplyUrl}\n\n`;
     }
-    text += '─────────────────────\n';
   });
 
-  if (items.length > (safePage + 1) * limit) {
-    text += `\n... ещё ${items.length - (safePage + 1) * limit} на следующих страницах или в Mini App\n`;
-  }
-
-  text += `\n🚀 VK Mini App: https://vk.com/app${VK_APP_ID}\n🌐 Веб-сайт: ${PUBLIC_WEB_URL}`;
+  text += `Mini App: https://vk.com/app${VK_APP_ID}`;
   return text;
 }
 
@@ -1246,19 +1198,7 @@ export async function notifyVkSubscribers(vacancies = [], token = VK_BOT_TOKEN) 
       const dedupeKey = `${cleanPeerId}_${vac.id || vac.title || vac.url}`;
       if (notifiedVkKeys.has(dedupeKey)) continue;
 
-      const tagsStr = Array.isArray(vac.tags) && vac.tags.length > 0
-        ? vac.tags.slice(0, 4).join(' • ')
-        : 'Junior / Стажировка';
       const srcCat = getVacancySourceCategoryBot(vac);
-      const segLabel = getCompanySegmentBot(vac.company || vac.companyId) === 'fintech' ? '💳 Финтех' : '💻 IT';
-      const sourceLabel =
-        srcCat === 'telegram'
-          ? 'Telegram-канал'
-          : srcCat === 'hh'
-          ? 'hh.ru'
-          : srcCat === 'habr'
-          ? 'Хабр Карьера'
-          : 'Официальный сайт';
       const sourceChannel = resolveChannelHandle(vac.sourceChannel || vac.channel, vac.company);
       const applyUrl = vac.applyUrl || vac.url || PUBLIC_WEB_URL;
       const tgPostUrl =
@@ -1270,25 +1210,24 @@ export async function notifyVkSubscribers(vacancies = [], token = VK_BOT_TOKEN) 
       const primaryUrl = srcCat === 'telegram' && tgPostUrl ? tgPostUrl : applyUrl;
       const linkBtnLabel =
         srcCat === 'telegram' && tgPostUrl
-          ? '💬 К посту в TG'
+          ? 'К посту в TG →'
           : srcCat === 'hh'
-          ? '📄 Открыть на hh.ru'
+          ? 'Открыть на hh.ru'
           : srcCat === 'habr'
-          ? '📘 На Хабр Карьере'
-          : '🌐 На сайт компании';
+          ? 'На Хабр Карьере'
+          : 'На сайт компании';
+      const cleanTitle = normalizeVacancyTitle(vac.title || '', vac.description || '', vac.company);
+      const deadlineLine =
+        vac.recruitmentType === 'scheduled' && vac.applicationDeadline
+          ? `\nНабор: ${vac.applicationDeadline}`
+          : '';
 
       const msg =
-        `🔥 Новая стажировка!\n` +
-        `━━━━━━━━━━━━━━━━━━━━\n` +
-        `💼 ${vac.company} (${segLabel}) — ${vac.title}\n` +
-        `💰 Зарплата: ${formatSalary(vac.salary)}\n` +
-        `📍 Формат: ${formatLocation(vac)}\n` +
-        (vac.recruitmentType === 'scheduled' && vac.applicationDeadline
-          ? `⏳ Набор: ${vac.applicationDeadline}\n`
-          : '') +
-        `🏷 Стек: ${tagsStr}\n` +
-        `📢 Источник: ${sourceChannel} (${sourceLabel})\n\n` +
-        `🔗 ${srcCat === 'telegram' && tgPostUrl ? 'К посту в TG' : 'Откликнуться'}: ${primaryUrl}`;
+        `Новая стажировка · ${vac.company}\n\n` +
+        `${cleanTitle}\n` +
+        `${formatSalary(vac.salary)} · ${formatLocation(vac)}${deadlineLine}\n` +
+        `Источник: ${sourceChannel}\n\n` +
+        `${srcCat === 'telegram' && tgPostUrl ? 'К посту в TG' : 'Отклик'}: ${primaryUrl}`;
 
       try {
         const res = await sendVkNotification(
@@ -1300,14 +1239,14 @@ export async function notifyVkSubscribers(vacancies = [], token = VK_BOT_TOKEN) 
               inline: true,
               buttons: [
                 [
-                  { label: '🚀 Открыть в Mini App', app_id: VK_APP_ID },
+                  { label: 'Открыть в Mini App', app_id: VK_APP_ID },
                 ],
                 [
                   { label: linkBtnLabel, link: primaryUrl },
                 ],
                 [
-                  { label: '💼 Вакансии', payload: { cmd: 'vacancies' }, color: 'primary' },
-                  { label: '🔔 Настройки пушей', payload: { cmd: 'notifications' }, color: 'secondary' },
+                  { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+                  { label: 'Уведомления', payload: { cmd: 'notifications' }, color: 'secondary' },
                 ],
               ],
             }),
@@ -1353,17 +1292,11 @@ export async function sendVkCompanyDetails(peerId, targetCompany, token = VK_BOT
       findCompanyByQuery(v.company)?.id === targetCompany.id
   );
 
-  const segLabel = getCompanySegmentBot(targetCompany.name) === 'fintech' ? '💳 Финтех' : '💻 IT-компания';
-  let text = `🏢 ${targetCompany.name} (${segLabel})\n`;
-  text += '━━━━━━━━━━━━━━━━━━━━\n';
-  text += `📝 ${targetCompany.description}\n`;
-  text += `🛠 Стек: ${targetCompany.stack}\n`;
-  text += `📢 Канал: ${targetCompany.channel}\n\n`;
+  let text = `${targetCompany.name} · ${companyVacancies.length}\n`;
+  text += `${targetCompany.description}\n\n`;
 
   if (companyVacancies.length > 0) {
-    text += `🔥 Открытые позиции (${companyVacancies.length}):\n`;
-    companyVacancies.slice(0, 5).forEach((v, idx) => {
-      const tagsStr = Array.isArray(v.tags) && v.tags.length > 0 ? v.tags.slice(0, 4).join(' • ') : '';
+    companyVacancies.slice(0, 4).forEach((v, idx) => {
       const applyUrl = v.applyUrl || v.url || PUBLIC_WEB_URL;
       const srcCat = getVacancySourceCategoryBot(v);
       const tgPostUrl =
@@ -1372,34 +1305,28 @@ export async function sendVkCompanyDetails(peerId, targetCompany, token = VK_BOT
           : applyUrl.includes('t.me/')
           ? applyUrl
           : '';
-      text += `\n[${idx + 1}] 💼 ${v.title}\n`;
-      text += `💰 ${formatSalary(v.salary)} | 📍 ${formatLocation(v)}\n`;
-      if (v.recruitmentType === 'scheduled' && v.applicationDeadline) {
-        text += `⏳ Набор: ${v.applicationDeadline}\n`;
-      }
-      if (tagsStr) {
-        text += `🏷 Стек: ${tagsStr}\n`;
-      }
-      text += srcCat === 'telegram' && tgPostUrl ? `💬 Пост в TG ➔ ${tgPostUrl}\n` : `🔗 Ссылка ➔ ${applyUrl}\n`;
-      text += `─────────────────────\n`;
+      const cleanTitle = normalizeVacancyTitle(v.title || '', v.description || '', targetCompany.name);
+      const deadlinePart =
+        v.recruitmentType === 'scheduled' && v.applicationDeadline
+          ? ` · ${v.applicationDeadline}`
+          : '';
+      text += `${idx + 1}. ${cleanTitle}\n`;
+      text += `${formatSalary(v.salary)} · ${formatLocation(v)}${deadlinePart}\n`;
+      text += srcCat === 'telegram' && tgPostUrl ? `К посту в TG → ${tgPostUrl}\n\n` : `Вакансия → ${applyUrl}\n\n`;
     });
   } else {
-    text += `🔍 Сейчас прямых позиций в базе нет, но парсер отслеживает канал ${targetCompany.channel} 24/7!\n`;
+    text += `Открытых позиций сейчас нет — канал ${targetCompany.channel} отслеживается автоматически.\n\n`;
   }
 
-  text += `\n🚀 VK Mini App: https://vk.com/app${VK_APP_ID}\n🌐 Веб-сайт: ${PUBLIC_WEB_URL}`;
+  text += `Mini App: https://vk.com/app${VK_APP_ID}`;
 
   const keyboard = createVkKeyboard({
     inline: true,
     buttons: [
-      [{ label: '🚀 Открыть в Mini App', app_id: VK_APP_ID }],
+      [{ label: 'Открыть в Mini App', app_id: VK_APP_ID }],
       [
-        { label: '💼 Вакансии', payload: { cmd: 'vacancies' }, color: 'primary' },
-        { label: '◀️ К компаниям', payload: { cmd: 'companies' }, color: 'secondary' },
-      ],
-      [
-        { label: '🔔 Уведомления', payload: { cmd: 'notifications' }, color: 'positive' },
-        { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+        { label: '← К компаниям', payload: { cmd: 'companies' }, color: 'secondary' },
+        { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
       ],
     ],
   });
@@ -1442,14 +1369,12 @@ export async function sendVkNotificationSettings(
   const selectedDirs = Array.isArray(prefs.directions) ? prefs.directions : [];
   const selectedNames = selectedDirs.map((id) => SHORT_DIRECTION_LABELS[id]).filter(Boolean);
   const text =
-    `🔔 Настройка уведомлений IT-Старт (VK)\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `Статус рассылки: ${prefs.is_active ? '✅ Включены' : '🔕 Отключены'}\n` +
+    `Уведомления IT-Старт · ${prefs.is_active ? 'включены' : 'отключены'}\n\n` +
     `Направления (${selectedDirs.length}/${ALL_DIRECTION_IDS.length}): ${
-      selectedNames.length > 0 ? selectedNames.join(', ') : 'не выбраны'
-    }\n\n` +
-    `Нажимайте на кнопки ниже — настройки сразу сохраняются для вашего VK профиля (${cleanId}).` +
-    (prefs.is_active && selectedDirs.length === 0 ? '\n⚠️ Выберите хотя бы одно направление, чтобы получать пуши.' : '');
+      selectedNames.length > 0 ? selectedNames.join(' · ') : 'не выбраны'
+    }\n` +
+    `Отмечайте треки ниже — настройки сохраняются сразу.` +
+    (prefs.is_active && selectedDirs.length === 0 ? '\n\nВыберите хотя бы одно направление.' : '');
 
   const keyboard = buildVkNotificationKeyboard(prefs);
   const { reply } = await sendVkOrEdit(peerId, text, keyboard, token, conversationMessageId);
@@ -1706,20 +1631,12 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
       return sendVkNotificationSettings(peerId, { first_name: firstName, username }, token, finish, null);
     }
 
-    const activeDirNames = (syncedSub.directions || []).map((id) => SHORT_DIRECTION_LABELS[id]).filter(Boolean);
-    const notifyLine = syncedSub.is_active
-      ? `✅ Включены (${activeDirNames.length > 0 ? activeDirNames.join(', ') : 'выберите направления'})`
-      : '🔕 Отключены (настройка — «🔔 Уведомления»)';
+    const notifyLine = syncedSub.is_active ? 'включены' : 'отключены';
 
     const welcomeText =
-      '🚀 IT-Старт | Карьерный навигатор в IT\n' +
-      '━━━━━━━━━━━━━━━━━━━━\n' +
-      `Привет, ${firstName}! Здесь собраны реальные IT-стажировки и Junior-вакансии.\n` +
-      `🔔 Уведомления: ${notifyLine}\n\n` +
-      '💳 Финтех: Т-Банк, Сбер\n' +
-      '💻 IT-компании: Яндекс, Т1, Контур, Ozon, Directum, Авито, VK\n\n' +
-      '📡 Источники: Официальные сайты, hh.ru, Хабр Карьера и Telegram-каналы.\n\n' +
-      '👇 Запустите VK Mini App или воспользуйтесь меню команд внизу:';
+      `IT-Старт · Привет, ${firstName}!\n\n` +
+      `Стажировки и Junior-вакансии с сайтов компаний, hh.ru, Хабра и Telegram-каналов.\n` +
+      `Уведомления: ${notifyLine} · ID ${cleanPeerIdStr}`;
 
     const reply = {
       peer_id: peerId,
@@ -1758,6 +1675,17 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     );
   }
 
+  // 2.0 Filters picker inline screen
+  if (cmd === 'vacfilters') {
+    const f = String(payload?.filter || 'all').toLowerCase();
+    const s = String(payload?.source || 'all').toLowerCase();
+    const text = `Фильтры стажировок\n\nНаправление / сегмент: ${f}\nИсточник: ${s}`;
+    const kb = buildVkFiltersKeyboard(f, s);
+    const { reply } = await sendVkOrEdit(peerId, text, kb, token, conversationMessageId);
+    userMenuState.set(String(peerId), 'vacancies');
+    return finish({ ok: true, type: 'vacfilters', reply });
+  }
+
   // 2. «Стажировки» / /vacancies / Вакансии
   if (
     cmd === 'vacancies' ||
@@ -1782,7 +1710,7 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     const allVacancies = await getActiveInternships();
 
     let filtered = allVacancies;
-    let listTitle = 'Все свежие стажировки';
+    let listTitle = 'Актуальные стажировки';
 
     if (normalizedFilter === 'fintech') {
       filtered = allVacancies.filter((v) => getCompanySegmentBot(v.company || v.companyId) === 'fintech');
@@ -1826,12 +1754,12 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
         habr: 'Хабр Карьера',
         telegram: 'Telegram-каналы',
       };
-      listTitle += ` • ${srcMap[normalizedSource]}`;
+      listTitle += ` · ${srcMap[normalizedSource]}`;
     }
 
-    const totalPages = Math.max(1, Math.ceil(filtered.length / 5));
+    const totalPages = Math.max(1, Math.ceil(filtered.length / 4));
     const safePage = Math.max(0, Math.min(page, totalPages - 1));
-    const replyText = formatVkVacanciesList(filtered, listTitle, 5, safePage);
+    const replyText = formatVkVacanciesList(filtered, listTitle, 4, safePage);
     const kb = buildVkVacanciesKeyboard(normalizedFilter, normalizedSource, safePage, totalPages);
 
     const { reply } = await sendVkOrEdit(peerId, replyText, kb, token, payload?.page !== undefined || payload?.filter !== undefined || payload?.source !== undefined ? conversationMessageId : null);
@@ -1886,19 +1814,17 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     const fintechList = COMPANIES_DATA.filter((c) => getCompanySegmentBot(c.name) === 'fintech');
     const itList = COMPANIES_DATA.filter((c) => getCompanySegmentBot(c.name) !== 'fintech');
 
-    let text = `🏢 Работодатели и программы стажировок\n`;
-    text += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-    text += `💳 Финтех-компании:\n`;
+    let text = `Компании · ${COMPANIES_DATA.length}\n\n`;
+    text += `Финтех:\n`;
     fintechList.forEach((c) => {
-      text += `• ${c.name} — ${countFor(c.id)} вак. (${c.channel})\n`;
+      text += `• ${c.name} — ${countFor(c.id)}\n`;
     });
-    text += `\n💻 IT-компании и бигтех:\n`;
+    text += `\nIT-компании:\n`;
     itList.forEach((c) => {
-      text += `• ${c.name} — ${countFor(c.id)} вак. (${c.channel})\n`;
+      text += `• ${c.name} — ${countFor(c.id)}\n`;
     });
 
-    text += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-    text += `💡 Выберите компанию на клавиатуре ниже или напишите её название (например, «т-банк», «яндекс», «контур»)!`;
+    text += `\nВыберите компанию ниже:`;
 
     const { reply } = await sendVkOrEdit(peerId, text, COMPANIES_VK_KEYBOARD, token, conversationMessageId);
     userMenuState.set(String(peerId), 'companies');
@@ -1917,31 +1843,23 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
   // 6. «Роадмапы» / /roadmaps
   if (cmd === 'roadmaps' || textClean === '/roadmaps' || strippedText === 'роадмапы') {
     const text =
-      `🗺 Интерактивные роадмапы IT-Старт\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `Структурированные карты развития и подготовки к стажировкам по 6 направлениям:\n\n` +
-      `1. 💻 Frontend: Core (JS Event Loop, TS) + React, Angular, Vue\n` +
-      `2. ⚙️ Backend: Core (REST, ACID, Docker) + Python, Go, Java, Node.js\n` +
-      `3. 📱 Mobile: Core (Architecture) + Android, iOS, Flutter\n` +
-      `4. 🤖 Data Science: Core (Math, SQL) + ML Engineer, AI\n` +
-      `5. 🧪 QA: Core (Тест-дизайн, API) + Manual & Auto QA\n` +
-      `6. ☁️ DevOps: Core (Linux, CI/CD) + Docker, Kubernetes\n\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `🚀 Открыть древо роадмапов с сохранением личного прогресса:\n` +
-      `📱 VK Mini App: https://vk.com/app${VK_APP_ID}\n` +
-      `🌐 Веб-сайт: ${PUBLIC_WEB_URL}`;
+      `Роадмапы IT-Старт\n\n` +
+      `• Frontend — JS, TS, React, Vue, Angular\n` +
+      `• Backend — Python, Go, Java, Node.js, SQL\n` +
+      `• Mobile — Android, iOS, Flutter\n` +
+      `• Data Science — Python, SQL, ML, LLM\n` +
+      `• QA — Тест-дизайн, API, Playwright\n` +
+      `• DevOps — Linux, Docker, CI/CD, Kubernetes\n\n` +
+      `Интерактивные роадмапы с прогрессом:\n` +
+      `VK Mini App: https://vk.com/app${VK_APP_ID}`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
-        [{ label: '🚀 Открыть роадмапы в Mini App', app_id: VK_APP_ID }],
+        [{ label: 'Открыть в Mini App', app_id: VK_APP_ID }],
         [
-          { label: '💼 Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
-          { label: '❓ Вопросы', payload: { cmd: 'questions' }, color: 'secondary' },
-        ],
-        [
-          { label: '🔔 Уведомления', payload: { cmd: 'notifications' }, color: 'positive' },
-          { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+          { label: 'Вопросы', payload: { cmd: 'questions' }, color: 'secondary' },
         ],
       ],
     });
@@ -1963,30 +1881,18 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
   // 7. «Вопросы» / /questions
   if (cmd === 'questions' || textClean === '/questions' || strippedText === 'вопросы' || strippedText === 'собеседование') {
     const text =
-      `❓ Тренажёр вопросов к собеседованию IT-Старт\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `Библиотека из 55+ детально разобранных вопросов от ведущих IT-компаний:\n\n` +
-      `• ⚡ JavaScript Event Loop & Microtasks\n` +
-      `• ⚛️ React Fiber & Virtual DOM\n` +
-      `• 🐘 Транзакции, ACID & уровни изоляции PostgreSQL\n` +
-      `• 🐳 Архитектура Docker, cgroups & namespaces\n` +
-      `• 🏛 Clean Architecture & SOLID принципы\n\n` +
-      `🎯 Доступен режим флеш-карточек и симуляция собеседования со скрытием ответа!\n\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `🚀 Запустить тренажёр: https://vk.com/app${VK_APP_ID}\n` +
-      `🌐 Веб-сайт: ${PUBLIC_WEB_URL}`;
+      `Тренажёр собеседований IT-Старт\n\n` +
+      `55+ реальных вопросов по Frontend, Backend, Mobile, QA, DevOps и Data Science.\n` +
+      `Доступен режим флеш-карточек и симуляция интервью:\n` +
+      `https://vk.com/app${VK_APP_ID}`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
-        [{ label: '🚀 Тренажёр в Mini App', app_id: VK_APP_ID }],
+        [{ label: 'Открыть тренажёр', app_id: VK_APP_ID }],
         [
-          { label: '💼 Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
-          { label: '🗺 Роадмапы', payload: { cmd: 'roadmaps' }, color: 'secondary' },
-        ],
-        [
-          { label: '🔔 Уведомления', payload: { cmd: 'notifications' }, color: 'positive' },
-          { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+          { label: 'Роадмапы', payload: { cmd: 'roadmaps' }, color: 'secondary' },
         ],
       ],
     });
@@ -2017,24 +1923,20 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     const activeNames = (sub.directions || []).map((id) => SHORT_DIRECTION_LABELS[id]).filter(Boolean);
 
     const text =
-      `✅ Вы успешно подписались на уведомления ВКонтакте!\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `Активные направления: ${activeNames.length > 0 ? activeNames.join(', ') : 'все'}\n\n` +
-      `Вы можете в 1 клик выбрать нужные направления (Frontend, Backend, Mobile, DS, QA, DevOps) или выключить пуши кнопкой «⚙️ Настроить направления»:`;
+      `Вы подписались на уведомления ВКонтакте\n\n` +
+      `Направления: ${activeNames.length > 0 ? activeNames.join(' · ') : 'все'}\n` +
+      `Настроить список треков можно кнопкой ниже.`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
         [
-          { label: '⚙️ Настроить направления', payload: { cmd: 'notifications' }, color: 'positive' },
-          { label: '🔕 Выключить', payload: { cmd: 'notify_toggle' }, color: 'secondary' },
+          { label: 'Настроить', payload: { cmd: 'notifications' }, color: 'positive' },
+          { label: 'Выключить', payload: { cmd: 'notify_toggle' }, color: 'secondary' },
         ],
         [
-          { label: '💼 Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
-          { label: '🏢 Компании', payload: { cmd: 'companies' }, color: 'secondary' },
-        ],
-        [
-          { label: '🚀 Открыть IT-Старт (Mini App)', app_id: VK_APP_ID },
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+          { label: 'Открыть IT-Старт', app_id: VK_APP_ID },
         ],
       ],
     });
@@ -2058,19 +1960,15 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     await unregisterVkSubscriber(peerId);
 
     const text =
-      `❌ Вы отписались от уведомлений в VK.\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `Ваши направления и профиль сохранены. Включить рассылку снова можно кнопкой ниже или командой /notifications:`;
+      `Вы отписались от уведомлений в VK.\n\n` +
+      `Направления сохранены. Включить рассылку обратно можно по команде /notifications.`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
         [
-          { label: '🔔 Включить и настроить', payload: { cmd: 'notifications' }, color: 'positive' },
-          { label: '💼 Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
-        ],
-        [
-          { label: '🚀 Открыть Mini App', app_id: VK_APP_ID },
+          { label: 'Включить обратно', payload: { cmd: 'notifications' }, color: 'positive' },
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
         ],
       ],
     });
@@ -2103,24 +2001,17 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     const cleanId = String(peerId).replace(/^vk_/, '');
     const isSubscribed = vkSubscribers.has(cleanId) && vkSubscribers.get(cleanId)?.is_active;
     const text =
-      `🆔 Ваш идентификатор ВКонтакте (Peer ID): ${cleanId}\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `Этот ID используется ботом IT-Старт для отправки персональных пуш-уведомлений о новых стажировках по вашему стеку.\n\n` +
-      `🔔 Статус подписки: ${isSubscribed ? '✅ Активна (уведомления включены)' : '❌ Не активна (отправьте /subscribe для включения)'}\n` +
-      `🚀 VK Mini App: https://vk.com/app${VK_APP_ID}\n` +
-      `🌐 Веб-сайт: ${PUBLIC_WEB_URL}`;
+      `Ваш идентификатор ВКонтакте (Peer ID): ${cleanId}\n\n` +
+      `Уведомления: ${isSubscribed ? 'включены' : 'выключены'}\n` +
+      `VK Mini App: https://vk.com/app${VK_APP_ID}`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
-        [{ label: '🚀 Открыть VK Mini App', app_id: VK_APP_ID }],
+        [{ label: 'Открыть IT-Старт', app_id: VK_APP_ID }],
         [
-          { label: '💼 Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
-          { label: isSubscribed ? '🔕 Отписаться' : '🔔 Подписаться', payload: { cmd: isSubscribed ? 'unsubscribe' : 'subscribe' }, color: isSubscribed ? 'secondary' : 'positive' },
-        ],
-        [
-          { label: '🏢 Компании', payload: { cmd: 'companies' }, color: 'secondary' },
-          { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+          { label: isSubscribed ? 'Отписаться' : 'Подписаться', payload: { cmd: isSubscribed ? 'unsubscribe' : 'subscribe' }, color: isSubscribed ? 'secondary' : 'positive' },
         ],
       ],
     });
@@ -2157,7 +2048,7 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
         {
           peer_id: peerId,
           random_id: Math.floor(Math.random() * 2147483647),
-          message: `⚡ Запуск полного сканирования ${ALL_TARGET_TG_CHANNELS.length} Telegram-каналов и ${CAREER_WEBSITES_DATA.length} карьерных сайтов...`,
+          message: `Запуск сканирования ${ALL_TARGET_TG_CHANNELS.length} каналов и ${CAREER_WEBSITES_DATA.length} сайтов...`,
         },
         token
       );
@@ -2166,27 +2057,18 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     const res = await scanChannelsAndSyncSupabase(true);
 
     const reportText =
-      `✅ Сканирование источников успешно завершено!\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `• Telegram-каналов: ${res.channelsChecked}\n` +
-      `• Карьерных сайтов: ${res.websitesChecked}\n` +
-      `• Спарсено новых: ${res.parsedCount}\n` +
-      `• Всего активных: ${res.totalActive}\n` +
-      `• Синхронизировано: ${res.savedCount}\n` +
-      `• Отправлено пушей: ${res.sentPushes}\n\n` +
-      `Все вакансии доступны в каталоге и в VK Mini App!`;
+      `Сканирование источников успешно завершено.\n\n` +
+      `Каналов: ${res.channelsChecked} · Сайтов: ${res.websitesChecked}\n` +
+      `Активных вакансий: ${res.totalActive} (синхронизировано: ${res.savedCount})\n` +
+      `Отправлено пушей: ${res.sentPushes}`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
-        [{ label: '🚀 Открыть VK Mini App', app_id: VK_APP_ID }],
+        [{ label: 'Открыть Mini App', app_id: VK_APP_ID }],
         [
-          { label: '💼 Вакансии', payload: { cmd: 'vacancies' }, color: 'primary' },
-          { label: '📊 Статус', payload: { cmd: 'status' }, color: 'secondary' },
-        ],
-        [
-          { label: '🏢 Компании', payload: { cmd: 'companies' }, color: 'secondary' },
-          { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+          { label: 'Статус', payload: { cmd: 'status' }, color: 'secondary' },
         ],
       ],
     });
@@ -2216,18 +2098,12 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     await getVkSubscribers();
     const activeSubCount = Array.from(vkSubscribers.values()).filter((s) => s.is_active).length;
     const text =
-      `⚡ Статус сервиса IT-Старт & VK Bot\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `🤖 VK Bot: Онлайн (Bots Long Poll API)\n` +
-      `🌐 Telegram Bot: @IT_start_izh_bot (Long Polling)\n` +
-      `📡 Источников: ${ALL_TARGET_TG_CHANNELS.length + CAREER_WEBSITES_DATA.length} (каналы и сайты)\n` +
-      `🏢 Компаний: ${COMPANIES_DATA.length}\n` +
-      `👥 Активных подписчиков в VK: ${activeSubCount}\n` +
-      `🕒 Сканирование: ${LAST_SCAN_STATUS.lastScanAt ? new Date(LAST_SCAN_STATUS.lastScanAt).toLocaleTimeString('ru-RU') : 'недавно'}\n` +
-      `💾 База: Supabase PostgreSQL\n\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `🚀 VK Mini App: vk.com/app${VK_APP_ID}\n` +
-      `🌐 Веб-сайт: ${PUBLIC_WEB_URL}`;
+      `Статус сервиса IT-Старт\n\n` +
+      `VK Bot: Онлайн (Bots Long Poll)\n` +
+      `Telegram Bot: @IT_start_izh_bot\n` +
+      `Источников: ${ALL_TARGET_TG_CHANNELS.length + CAREER_WEBSITES_DATA.length} · Компаний: ${COMPANIES_DATA.length}\n` +
+      `Активных подписчиков в VK: ${activeSubCount}\n` +
+      `Обновление: ${LAST_SCAN_STATUS.lastScanAt ? new Date(LAST_SCAN_STATUS.lastScanAt).toLocaleTimeString('ru-RU') : 'недавно'}`;
 
     const reply = {
       peer_id: peerId,
@@ -2257,28 +2133,21 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     textClean.includes('открыть it-старт')
   ) {
     const text =
-      `🚀 Платформа IT-Старт | Веб и Mini App\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `Сервис доступен на любых устройствах без VPN:\n\n` +
-      `📱 VK Mini App: запускается прямо в клиенте ВКонтакте\n` +
-      `🌐 Веб-сайт: ${PUBLIC_WEB_URL}\n` +
-      `🌐 Зеркало: ${GITHUB_PAGES_URL}\n` +
-      `✈️ Telegram-бот: @IT_start_izh_bot\n\n` +
-      `В интерактивном приложении вас ждут:\n` +
-      `• Интерактивные роадмапы со шкалой готовности в %\n` +
-      `• Тренажёр 55+ вопросов к собеседованию\n` +
-      `• Каталог стажировок с умными фильтрами!`;
+      `IT-Старт\n\n` +
+      `Веб-сайт: ${PUBLIC_WEB_URL}\n` +
+      `VK Mini App: https://vk.com/app${VK_APP_ID}\n` +
+      `Telegram-бот: @IT_start_izh_bot`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
         [
-          { label: '📱 VK Mini App', app_id: Number(VK_APP_ID) },
-          { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+          { label: 'Открыть Mini App', app_id: Number(VK_APP_ID) },
+          { label: 'Веб-сайт', link: PUBLIC_WEB_URL },
         ],
         [
-          { label: '💼 Вакансии', payload: { cmd: 'vacancies' }, color: 'primary' },
-          { label: '🏢 Компании', payload: { cmd: 'companies' }, color: 'secondary' },
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
+          { label: 'Компании', payload: { cmd: 'companies' }, color: 'secondary' },
         ],
       ],
     });
@@ -2303,21 +2172,18 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     textClean === '/vk'
   ) {
     const text =
-      `📱 IT-Старт во ВКонтакте\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `Вы уже находитесь в официальном боте IT-Старт!\n\n` +
-      `• 📱 VK Mini App: vk.com/app${VK_APP_ID}\n` +
-      `• 👥 Сообщество: ${VK_COMMUNITY_URL}\n` +
-      `• 🌐 Веб-сайт: ${PUBLIC_WEB_URL}\n\n` +
-      `💡 Посмотреть вакансии VK: отправьте /company_vk`;
+      `IT-Старт во ВКонтакте\n\n` +
+      `VK Mini App: vk.com/app${VK_APP_ID}\n` +
+      `Сообщество: ${VK_COMMUNITY_URL}\n` +
+      `Сайт: ${PUBLIC_WEB_URL}`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
-        [{ label: '🚀 Открыть VK Mini App', app_id: VK_APP_ID }],
+        [{ label: 'Открыть VK Mini App', app_id: VK_APP_ID }],
         [
-          { label: '🏢 Вакансии VK', payload: { cmd: 'company', id: 'vk' }, color: 'primary' },
-          { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+          { label: 'Вакансии VK', payload: { cmd: 'company', id: 'vk' }, color: 'primary' },
+          { label: 'Сайт', link: PUBLIC_WEB_URL },
         ],
       ],
     });
@@ -2346,23 +2212,17 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
     textClean === 'telegram'
   ) {
     const text =
-      `✈️ IT-Старт в Telegram\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `• 🤖 Telegram-бот: @IT_start_izh_bot\n` +
-      `• 📱 WebApp: встроен прямо в мессенджер\n` +
-      `• 🔔 Мгновенные уведомления о стажировках\n\n` +
-      `🔗 Бот TG: t.me/IT_start_izh_bot\n` +
-      `🌐 Веб-сайт: ${PUBLIC_WEB_URL}\n` +
-      `🚀 VK Mini App: vk.com/app${VK_APP_ID}`;
+      `IT-Старт в Telegram · @IT_start_izh_bot\n\n` +
+      `Бот TG: https://t.me/IT_start_izh_bot\n` +
+      `Сайт: ${PUBLIC_WEB_URL}`;
 
     const keyboard = createVkKeyboard({
       inline: true,
       buttons: [
-        [{ label: '💬 Открыть бота в Telegram', link: 'https://t.me/IT_start_izh_bot' }],
-        [{ label: '🚀 Открыть VK Mini App', app_id: VK_APP_ID }],
+        [{ label: 'Открыть в Telegram', link: 'https://t.me/IT_start_izh_bot' }],
         [
-          { label: '💼 Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
-          { label: '🌐 Веб-сайт', link: PUBLIC_WEB_URL },
+          { label: 'Открыть Mini App', app_id: VK_APP_ID },
+          { label: 'Стажировки', payload: { cmd: 'vacancies' }, color: 'primary' },
         ],
       ],
     });
@@ -2384,23 +2244,13 @@ export async function handleVkMessage(rawInput, token = VK_BOT_TOKEN) {
   // 16. «Помощь» / /help
   if (cmd === 'help' || textClean === '/help' || strippedText === 'помощь' || strippedText === 'справка' || strippedText === 'команды') {
     const text =
-      `ℹ️ Команды бота IT-Старт\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `• Стажировки (/vacancies) — каталог с фильтрами (Финтех / IT / источники)\n` +
-      `• Компании (/companies) — список работодателей (Финтех и IT-компании)\n` +
-      `• Уведомления (/notifications) — выбор направлений и пуши в 1 клик\n` +
-      `• Роадмапы (/roadmaps) — карты развития\n` +
-      `• Вопросы (/questions) — база 55+ вопросов\n` +
-      `• Статус (/status) — состояние системы\n` +
-      `• ID (/id) — узнать свой VK Peer ID\n` +
-      `• Сайт (/site) — веб-платформа без VPN\n` +
-      `• Telegram (/tg) — открыть бота в Telegram\n` +
-      `• Помощь (/help) — эта справка\n\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `💳 Финтех: /company_tbank • /company_sber\n` +
-      `💻 IT-компании: /company_yandex • /company_t1 • /company_kontur • /company_ozon • /company_directum • /company_avito • /company_vk\n\n` +
-      `🌐 Направления: /frontend • /backend • /mobile • /data_science • /qa • /devops\n` +
-      `💡 Быстрый поиск: напишите «яндекс», «т-банк», «контур» или «фронтенд»!`;
+      `Команды IT-Старт\n\n` +
+      `/vacancies — стажировки и фильтры\n` +
+      `/companies — компании\n` +
+      `/notifications — настройка уведомлений\n` +
+      `/roadmaps — роадмапы · /questions — вопросы\n` +
+      `/site — веб-платформа · /id — ваш ID\n\n` +
+      `Также можно написать название компании или трека: например, «яндекс» или «frontend».`;
 
     const reply = {
       peer_id: peerId,
@@ -2624,10 +2474,8 @@ export async function startVkBot(token = VK_BOT_TOKEN, options = {}) {
                   await registerVkSubscriber(userId, { first_name: 'Пользователь VK' });
                   await sendVkNotification(
                     userId,
-                    `🎉 Спасибо за подключение уведомлений IT-Старт!\n` +
-                    `━━━━━━━━━━━━━━━━━━━━\n` +
-                    `Теперь вы первыми узнаете о новых оплачиваемых стажировках в Т1, Контур, Т-Банк, Directum, Яндекс, Ozon, Сбер, Авито и VK.\n\n` +
-                    `Настройте интересующие направления кнопкой ниже или отправьте «Стажировки» для просмотра каталога!`,
+                    `Уведомления IT-Старт включены.\n\n` +
+                    `Теперь вы будете получать свежие стажировки и Junior-вакансии. Настроить направления можно командой /notifications.`,
                     {},
                     tokenToUse
                   );

@@ -2833,7 +2833,8 @@ export function isStrictVacancyPost(title = '', text = '') {
     'недвижимост', 'риск-менеджер', 'риск менеджер',
     'менеджер проектов', 'project manager', 'продакт-менеджер', 'product manager', 'scrum-мастер', 'менеджер по запуску',
     'кипиа', 'кип и а', 'инженер-конструктор', '1с', '1c ', 'sap abap',
-    'информационной безопасности', 'информационная безопасность', 'инфобез'
+    'информационной безопасности', 'информационная безопасность', 'инфобез',
+    'автономных роботов', 'эксплуатации автономных', 'системы чпу', 'станки чпу'
   ];
 
   for (const nonIt of nonItTitles) {
@@ -3145,8 +3146,13 @@ function detectDeadlineFromText(text = '', publishedAt = null) {
   };
 }
 
-function normalizeKnownCompanyName(rawCompany, fallback = 'IT-Компания') {
-  const c = String(rawCompany || '').trim();
+export function normalizeKnownCompanyName(rawCompany, fallback = 'IT-Компания') {
+  let c = String(rawCompany || '')
+    .replace(/,\s*работа в it\b.*$/i, '')
+    .replace(/["«»]/g, '')
+    .replace(/^(?:ООО|АО|ПАО|ЗАО)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!c) return fallback;
   const compObj = findCompanyByQuery(c);
   if (compObj) return compObj.name;
@@ -3158,6 +3164,151 @@ function normalizeKnownCompanyName(rawCompany, fallback = 'IT-Компания')
   if (low.includes('мтс')) return 'МТС';
   if (low === 'х5' || low === 'x5' || low.includes('x5 tech')) return 'X5 Tech';
   return c;
+}
+
+const BOT_TRACK_DISPLAY = {
+  react: 'React',
+  vue: 'Vue',
+  angular: 'Angular',
+  python: 'Python',
+  nodejs: 'Node.js',
+  golang: 'Go',
+  java: 'Java',
+  auto_qa: 'Auto QA',
+  manual_qa: 'Manual QA',
+  cicd_docker: 'Docker / CI/CD',
+  k8s_iac: 'Kubernetes',
+  analytics: 'Аналитика',
+  ml: 'ML / AI',
+  android: 'Android',
+  ios: 'iOS',
+  flutter: 'Flutter',
+};
+
+function buildCleanVacancyTags(company = '', subTrackId = 'python', text = '') {
+  const result = [];
+  const seen = new Set();
+  const compLow = String(company || '').toLowerCase();
+
+  const addTag = (raw) => {
+    const val = String(raw || '').trim();
+    const low = val.toLowerCase();
+    if (!val || seen.has(low)) return;
+    if (['telegram', 'телеграм', 'тг', 'tg', 'стажировка'].includes(low)) return;
+    if (compLow && compLow.includes(low)) return;
+    seen.add(low);
+    result.push(val);
+  };
+
+  addTag(BOT_TRACK_DISPLAY[subTrackId] || subTrackId);
+
+  const combined = String(text || '').toLowerCase();
+  const stackHints = [
+    [/typescript|\bts\b/i, 'TypeScript'],
+    [/javascript|\bjs\b/i, 'JavaScript'],
+    [/\breact\b/i, 'React'],
+    [/\bvue\b/i, 'Vue'],
+    [/\bangular\b/i, 'Angular'],
+    [/\bpython\b/i, 'Python'],
+    [/\bfastapi\b/i, 'FastAPI'],
+    [/\bdjango\b/i, 'Django'],
+    [/\bpostgresql\b|\bpostgres\b/i, 'PostgreSQL'],
+    [/\bsql\b/i, 'SQL'],
+    [/\bdocker\b/i, 'Docker'],
+    [/\bkubernetes\b|\bk8s\b/i, 'Kubernetes'],
+    [/\bgolang\b/i, 'Go'],
+    [/\bjava\b/i, 'Java'],
+    [/\bspring\b/i, 'Spring'],
+    [/\bkotlin\b/i, 'Kotlin'],
+    [/\bswift\b/i, 'Swift'],
+    [/\bflutter\b/i, 'Flutter'],
+    [/\bpytorch\b/i, 'PyTorch'],
+    [/\bplaywright\b/i, 'Playwright'],
+  ];
+  for (const [re, label] of stackHints) {
+    if (re.test(combined)) addTag(label);
+    if (result.length >= 4) break;
+  }
+
+  return result;
+}
+
+export function normalizeVacancyTitle(rawTitle = '', contextText = '', _company = '') {
+  if (!rawTitle) return '';
+
+  let cleaned = String(rawTitle)
+    .replace(/\bcтаж/gi, 'стаж')
+    .replace(/\bbitrix\b/gi, 'Bitrix')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const lower = cleaned.toLowerCase();
+  const ctxLower = String(contextText || '').toLowerCase();
+
+  if (/пишешь на javascript.*разработчика интерфейсов/.test(lower) || (/разработчика интерфейсов/.test(lower) && lower.includes('приходи'))) {
+    return 'Стажёр Frontend-разработчик';
+  }
+  if (/от стаж[её]ра до мидл\s*ds/.test(lower) || /новый набор на data science bootcamp/.test(lower)) {
+    return 'Стажёр Data Scientist';
+  }
+  if (/стаж[её]р.*инженер по автоматизации тестирования.*qa auto/.test(lower)) {
+    return 'Стажёр QA Automation Engineer (Python / API)';
+  }
+  if (/^стаж[её]р[-\s]+nlp\b/i.test(cleaned)) {
+    return 'Стажёр NLP / ML-инженер';
+  }
+  if (/^стаж[её]р\s+в\s+отдел\s+разработки\s+и\s+развития\s+корпоративных\s+карт/i.test(cleaned)) {
+    return 'Стажёр-разработчик';
+  }
+  if (/^стаж[её]р[-\s]+аналитик\s+в\s+офис\s+цифровизации/i.test(cleaned)) {
+    return 'Стажёр-аналитик';
+  }
+  if (/^стаж[её]р\s+в\s+дирекцию\s+развития\s+ботов/i.test(cleaned)) {
+    return 'Стажёр-разработчик ботов и ИИ';
+  }
+
+  if (/[?]/.test(cleaned) || /^(?:открываем|открыли|новый|приходи|ищем)\s+(?:набор|на стажировк)/i.test(lower)) {
+    const scope = `${lower} ${ctxLower}`;
+    if (/(?:frontend|фронтенд|интерфейс|react|vue|angular|javascript)/i.test(scope)) return 'Стажёр Frontend-разработчик';
+    if (/(?:data scien|ml|nlp|machine learning)/i.test(scope)) return 'Стажёр Data Scientist';
+    if (/(?:аналитик|analyst)/i.test(scope)) return 'Стажёр-аналитик';
+    if (/(?:qa|тестиров)/i.test(scope)) return 'Стажёр QA-инженер';
+    if (/(?:devops|sre)/i.test(scope)) return 'Стажёр DevOps / SRE';
+    if (/(?:android|ios|flutter|мобильн|mobile)/i.test(scope)) return 'Стажёр Mobile-разработчик';
+    if (/(?:backend|бэкенд|python|java|golang|разработчик)/i.test(scope)) return 'Стажёр Backend-разработчик';
+  }
+
+  cleaned = cleaned.replace(/\s*\[[^\]]+\]\s*$/g, '').trim();
+  cleaned = cleaned
+    .replace(
+      /(?:,\s*|\s+[—–-]\s+)(?:служба|департамент|отдел|управление|дирекция|команда|центр|направление|блок|офис|группа|сектор|лаборатория|трайб|кластер|подразделение|работа в it|ozon\s*bank|ozon\s*банк|ozon\s*tech|т-банк|яндекс|сбер|авито|мтс|vk|контур|directum)(?:\s+.*|$)/gi,
+      ''
+    )
+    .trim();
+
+  cleaned = cleaned
+    .replace(/\s+в\s+(?:департамент|отдел|офис|дирекцию|управление|службу|команду|центр)(?:\s+.*|$)/gi, '')
+    .trim();
+
+  cleaned = cleaned
+    .replace(
+      /\s*\([^)]*(?:офис|команд|центр|департамент|служба|отдел|дирекц|трайб|кластер|подразделен|новосибирск|брянск|москва|спб|екатеринбург|контур|т-банк|тинькофф|ozon|т1|сбер|sber|avito|авито|vk|яндекс|yandex|directum|директум|стажировка т1)[^)]*\)/gi,
+      ''
+    )
+    .replace(/\s*\([^)]*\)\s*$/g, '')
+    .trim();
+
+  cleaned = cleaned
+    .replace(/(^|\s)стажер(\s|$|-)/g, '$1стажёр$2')
+    .replace(/(^|\s)Стажер(\s|$|-)/g, '$1Стажёр$2')
+    .replace(/Младший Аналитик(?=\s|$)/g, 'Младший аналитик')
+    .replace(/[,:;\-–—\s]+$/g, '')
+    .trim();
+
+  if (cleaned) {
+    cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+  return cleaned || rawTitle;
 }
 
 /**
@@ -3342,16 +3493,20 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
           if (!anchor.text || anchor.text.toLowerCase().includes('откликнуться')) continue;
 
           const { title: parsedTitle, company: parsedCompany } = extractTitleAndCompany(anchor.text, companyInfo.name || 'IT-Компания');
-          const cleanTitle = parsedTitle.length > 75 ? parsedTitle.slice(0, 72) + '...' : parsedTitle;
+          const compObj = findCompanyByQuery(parsedCompany);
+          const companyName = compObj ? compObj.name : normalizeKnownCompanyName(parsedCompany);
+          const companyId = compObj ? compObj.id : (companyInfo.id || 'aggregator');
+          const cleanTitle = normalizeVacancyTitle(
+            parsedTitle.length > 75 ? parsedTitle.slice(0, 72) + '...' : parsedTitle,
+            anchor.text,
+            companyName
+          );
 
           // Inject "стажер" context from digest heading if title itself doesn't explicitly say junior/intern
           const contextText = `стажер junior ${digestFormat} ${anchor.text}`;
           if (!isStrictVacancyPost(cleanTitle, contextText)) continue;
 
           const { directionId, subTrackId } = detectVacancyTrack(cleanTitle, contextText);
-          const compObj = findCompanyByQuery(parsedCompany);
-          const companyName = compObj ? compObj.name : normalizeKnownCompanyName(parsedCompany);
-          const companyId = compObj ? compObj.id : (companyInfo.id || 'aggregator');
           const urlSlugId = anchor.url.replace(/^https?:\/\//, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 
           posts.push({
@@ -3372,7 +3527,7 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
             sourcePostUrl: postUrl,
             publishedAt,
             description: `Вакансия из Telegram-канала @${cleanHandle}: ${cleanTitle} (${companyName}).`,
-            tags: [companyName, subTrackId.toUpperCase(), 'Telegram', 'Стажировка'],
+            tags: buildCleanVacancyTags(companyName, subTrackId, anchor.text),
             sourceType: 'telegram',
             ...cleanDeadlineMeta,
             isActive: true,
@@ -3456,7 +3611,7 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
             id: `tg-${cleanHandle.toLowerCase()}-${postIdNum}-${anchorIdx++}`,
             companyId,
             company: companyName,
-            title: cleanTitle,
+            title: normalizeVacancyTitle(cleanTitle, itemContext, companyName),
             salary: 'По договорённости',
             format: itemFormat,
             location: itemLocation,
@@ -3472,7 +3627,7 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
             description: cleanSnippet
               ? `${cleanSnippet.slice(0, 260)} (Официальный пост @${cleanHandle})`
               : `Открытая стажировка/вакансия ${companyName} из Telegram-канала @${cleanHandle}.`,
-            tags: [companyName, subTrackId.toUpperCase(), 'Telegram', 'Стажировка'],
+            tags: buildCleanVacancyTags(companyName, subTrackId, itemContext),
             sourceType: 'telegram',
             ...cleanDeadlineMeta,
             isActive: true,
@@ -3596,7 +3751,7 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
         id: `tg-${postId}`,
         companyId,
         company: companyName,
-        title,
+        title: normalizeVacancyTitle(title, text, companyName),
         salary,
         format,
         location,
@@ -3610,7 +3765,7 @@ export async function parseChannelPosts(channelHandle, companyInfo) {
         sourcePostUrl: postUrl,
         publishedAt,
         description: text.slice(0, 320) + (text.length > 320 ? '...' : ''),
-        tags: [companyName, subTrackId.toUpperCase(), 'Telegram', 'Стажировка'],
+        tags: buildCleanVacancyTags(companyName, subTrackId, text),
         sourceType: 'telegram',
         needsTitleEnrichment: isLinkOnlyPost,
         ...cleanDeadlineMeta,
@@ -3834,14 +3989,18 @@ export async function verifyVacancyUrlLive(item) {
           }
           enriched.expiresAt = ld.validThrough;
         }
-        if (ld.title && typeof ld.title === 'string' && !ld.title.toLowerCase().includes('young')) {
-          enriched.title = ld.title.trim();
-        }
         if (ld.hiringOrganization?.name && !/^tg\s*@/i.test(ld.hiringOrganization.name)) {
           const rawOrg = ld.hiringOrganization.name.replace(/\. IT$/, '').trim();
           const compObj = findCompanyByQuery(rawOrg);
-          enriched.company = compObj ? compObj.name : rawOrg;
+          enriched.company = compObj ? compObj.name : normalizeKnownCompanyName(rawOrg, item.company);
           enriched.companyId = compObj ? compObj.id : item.companyId;
+        }
+        if (ld.title && typeof ld.title === 'string' && !ld.title.toLowerCase().includes('young')) {
+          enriched.title = normalizeVacancyTitle(
+            ld.title.trim(),
+            typeof ld.description === 'string' ? ld.description : '',
+            enriched.company || item.company
+          );
         }
         if (ld.jobLocationType === 'TELECOMMUTE') {
           enriched.format = 'Удаленно';
@@ -3888,7 +4047,7 @@ export async function verifyVacancyUrlLive(item) {
         .replace(/\s*[-|—]\s*(?:Ozon Tech|Вакансия).*$/i, '')
         .trim();
       if (extractedHeading && extractedHeading.length >= 4) {
-        enriched.title = extractedHeading.slice(0, 80);
+        enriched.title = normalizeVacancyTitle(extractedHeading.slice(0, 80), '', enriched.company || item.company);
       }
     }
 
@@ -3972,7 +4131,7 @@ export async function parseCareerWebsites() {
             id: `site-directum-${href.replace(/[^a-zA-Z0-9_-]/g, '')}`,
             companyId: 'directum',
             company: 'Directum',
-            title: rawTitle,
+            title: normalizeVacancyTitle(rawTitle, '', 'Directum'),
             salary: 'По договорённости',
             format: city.toLowerCase().includes('удал') ? 'Удаленно' : 'Гибрид',
             location: city.includes('Ижевск') ? 'Ижевск (Офис / Гибрид)' : city,
@@ -4030,7 +4189,7 @@ export async function parseCareerWebsites() {
           id: `site-avito-${numId}`,
           companyId: 'avito',
           company: 'Авито',
-          title: rawTitle,
+          title: normalizeVacancyTitle(rawTitle, '', 'Авито'),
           salary: 'По договорённости',
           format: 'Гибрид',
           location: 'Москва / Санкт-Петербург / Удаленно',
@@ -4224,7 +4383,7 @@ export async function parseCareerWebsites() {
           id: `yandex-api-${it.id}`,
           companyId: 'yandex',
           company: 'Яндекс',
-          title,
+          title: normalizeVacancyTitle(title, summary, 'Яндекс'),
           salary: 'По договорённости',
           format: isRemote ? 'Удаленно' : cities.length > 0 ? 'Гибрид' : 'Удаленно',
           location: cities.slice(0, 2).join(' / ') || 'Москва / Удаленно',
@@ -4271,7 +4430,7 @@ export async function parseCareerWebsites() {
           id: `t1-api-${v.id}`,
           companyId: 't1',
           company: 'Холдинг Т1',
-          title,
+          title: normalizeVacancyTitle(title, '', 'Холдинг Т1'),
           salary: formatSalary(v.salary),
           format: v.schedule?.id === 'remote' ? 'Удаленно' : 'Гибрид',
           location: v.area?.name || 'Москва / Удаленно',
@@ -4389,6 +4548,8 @@ export async function parseCareerWebsites() {
           const { directionId, subTrackId } = detectVacancyTrack(title, skillNames.join(' '));
           const rawCompany = (v.company?.title || 'IT-Компания').trim();
           const compObj = findCompanyByQuery(rawCompany);
+          const cleanCompanyName = compObj ? compObj.name : normalizeKnownCompanyName(rawCompany);
+          const cleanHabrTitle = normalizeVacancyTitle(title, skillNames.join(' '), cleanCompanyName);
           const locs = (v.locations || []).map((l) => l.title).filter(Boolean);
           const format = v.remoteWork ? 'Удаленно' : locs.length > 0 ? 'Гибрид' : 'Удаленно';
           const location = locs.length > 0 ? `${locs.slice(0, 2).join(' / ')}${v.remoteWork ? ' / Удаленно' : ''}` : 'Удаленно';
@@ -4398,8 +4559,8 @@ export async function parseCareerWebsites() {
           parsed.push({
             id: `habr-${v.id}`,
             companyId: compObj ? compObj.id : 'other',
-            company: compObj ? compObj.name : rawCompany,
-            title,
+            company: cleanCompanyName,
+            title: cleanHabrTitle,
             salary,
             format,
             location,
@@ -4410,8 +4571,8 @@ export async function parseCareerWebsites() {
             url: directUrl,
             applyUrl: directUrl,
             publishedAt: v.publishedDate?.date || new Date().toISOString(),
-            description: `${qid === 1 ? 'Стажировка' : 'Junior-вакансия'} в ${compObj ? compObj.name : rawCompany} на Хабр Карьере. Стек: ${skillNames.slice(0, 5).join(', ') || subTrackId.toUpperCase()}.`,
-            tags: skillNames.length > 0 ? skillNames.slice(0, 5) : [rawCompany, 'Хабр Карьера', subTrackId.toUpperCase()],
+            description: `${qid === 1 ? 'Стажировка' : 'Junior-вакансия'} в ${cleanCompanyName} на Хабр Карьере. Стек: ${skillNames.slice(0, 5).join(', ') || subTrackId.toUpperCase()}.`,
+            tags: skillNames.length > 0 ? skillNames.slice(0, 5) : [subTrackId.toUpperCase()],
             sourceType: 'portal',
             isActive: true,
           });
@@ -4472,8 +4633,8 @@ export async function parseCareerWebsites() {
             parsed.push({
               id: `hh-${numId}`,
               companyId: emp.companyId,
-              company: emp.company || 'IT-Компания (hh.ru)',
-              title: rawTitle,
+              company: normalizeKnownCompanyName(emp.company || 'IT-Компания (hh.ru)'),
+              title: normalizeVacancyTitle(rawTitle, '', emp.company),
               salary: 'По договорённости',
               format: 'Удаленно',
               location: emp.defaultCity ? `${emp.defaultCity} / Удаленно` : 'Москва / Удаленно',
@@ -4570,18 +4731,19 @@ export async function getActiveInternships(forceRefresh = false) {
         )
         .map((item) => {
           const comp = findCompanyByQuery(item.company) || {};
+          const cleanCompany = comp.name || normalizeKnownCompanyName(item.company);
           const rawUrl = item.source_url || item.url;
           const directionId = item.direction || item.direction_id || 'backend';
           const subTrackId = item.sub_track || item.sub_track_id || 'python';
-          const directUrl = resolveApplyUrl(rawUrl, item.company, item.source_name, directionId, subTrackId);
-          const parsedTg = parseTelegramSource(item.source_name, item.company);
+          const directUrl = resolveApplyUrl(rawUrl, cleanCompany, item.source_name, directionId, subTrackId);
+          const parsedTg = parseTelegramSource(item.source_name, cleanCompany);
           const verifiedChannel = parsedTg.channelHandle;
           const postUrl = parsedTg.postUrl || (/^https?:\/\/t\.me\/[a-zA-Z0-9_]+\/\d+/i.test(directUrl) ? directUrl : undefined);
           return {
             id: String(item.id),
             companyId: comp.id || item.company_id || 'other',
-            company: item.company,
-            title: item.title,
+            company: cleanCompany,
+            title: normalizeVacancyTitle(item.title, item.description || '', cleanCompany),
             salary: formatSalary(item.salary),
             format: item.format || 'Удаленно',
             location: item.city || item.location || 'Москва / Удаленно',
@@ -4595,7 +4757,9 @@ export async function getActiveInternships(forceRefresh = false) {
             applyUrl: directUrl,
             sourceType: item.source_type || (String(item.source_name || '').startsWith('@') ? 'telegram' : 'portal'),
             description: item.description || '',
-            tags: parseArray(item.tags, [item.company, 'Стажировка']),
+            tags: parseArray(item.tags, [cleanCompany, 'Стажировка']).filter(
+              (t) => !['telegram', 'телеграм', 'тг', 'tg'].includes(String(t || '').toLowerCase().trim())
+            ),
           };
         });
 
@@ -4746,11 +4910,22 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
     console.log(`[Verifier] ✅ Проверено и допущено на сайт: ${verifiedItems.length} из ${orderedCandidates.length} живых вакансий!`);
   }
 
-  // Post-verification deduplication (catches reposts after JSON-LD normalized company/title)
+  // Post-verification deduplication (catches reposts after normalization)
   const finalSeenUrls = new Set();
   const finalSeenTitles = new Set();
   const allToSync = [];
-  for (const item of verifiedItems) {
+  for (const rawItem of verifiedItems) {
+    const cleanCompany = normalizeKnownCompanyName(rawItem.company, 'IT-Компания');
+    const cleanTitle = normalizeVacancyTitle(rawItem.title || '', rawItem.description || '', cleanCompany);
+    const cleanTags = (Array.isArray(rawItem.tags) ? rawItem.tags : []).filter(
+      (t) => !['telegram', 'телеграм', 'тг', 'tg'].includes(String(t || '').toLowerCase().trim())
+    );
+    const item = {
+      ...rawItem,
+      company: cleanCompany,
+      title: cleanTitle,
+      tags: cleanTags,
+    };
     if (!isStrictVacancyPost(item.title || '', item.description || '') || !isVacancyActive(item)) {
       continue;
     }
@@ -4893,15 +5068,6 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
             if (notifiedKeys.has(key)) continue;
 
             const srcCat = getVacancySourceCategoryBot(item);
-            const segLabel = getCompanySegmentBot(item.company || item.companyId) === 'fintech' ? '💳 Финтех' : '💻 IT';
-            const sourceLabel =
-              srcCat === 'telegram'
-                ? 'Telegram-канал'
-                : srcCat === 'hh'
-                ? 'hh.ru'
-                : srcCat === 'habr'
-                ? 'Хабр Карьера'
-                : 'Официальный сайт';
             const sourceChannel = item.sourceChannel || item.channel || (srcCat === 'telegram' ? 'Telegram-канал' : 'Сайт работодателя');
             const directApplyUrl = item.applyUrl || item.url || WEBAPP_URL;
             const tgPostUrl =
@@ -4911,27 +5077,25 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
                 ? directApplyUrl
                 : '';
 
+            const deadlineLine =
+              item.recruitmentType === 'scheduled' && item.applicationDeadline
+                ? `\nНабор: ${item.applicationDeadline}`
+                : '';
             const pushText =
-              `🔥 <b>Новая стажировка!</b>\n` +
-              `━━━━━━━━━━━━━━━━━━━━\n` +
-              `🏢 <b>${item.company}</b> (${segLabel})\n` +
-              `💼 <b>${item.title}</b>\n` +
-              `💰 <b>${item.salary}</b> | 📍 ${formatLocation(item)}\n` +
-              (item.recruitmentType === 'scheduled' && item.applicationDeadline
-                ? `⏳ <b>Набор:</b> ${item.applicationDeadline}\n`
-                : '') +
-              `📢 <code>${sourceChannel}</code> (${sourceLabel})\n\n` +
-              `🎯 <i>Подготовься по вопросам в IT-Старт!</i>`;
+              `<b>Новая стажировка</b> · ${item.company}\n\n` +
+              `<b>${normalizeVacancyTitle(item.title, '', item.company)}</b>\n` +
+              `${item.salary} · ${formatLocation(item)}${deadlineLine}\n` +
+              `Источник: <code>${sourceChannel}</code>`;
 
             const linkRow = [];
             if (srcCat === 'telegram' && tgPostUrl) {
-              linkRow.push({ text: '💬 К посту в TG', url: tgPostUrl });
+              linkRow.push({ text: 'К посту в TG →', url: tgPostUrl });
               if (directApplyUrl && directApplyUrl !== tgPostUrl && !directApplyUrl.includes('t.me/')) {
-                linkRow.push({ text: '🔗 Сайт отклика', url: directApplyUrl });
+                linkRow.push({ text: 'Сайт', url: directApplyUrl });
               }
             } else {
               linkRow.push({
-                text: srcCat === 'hh' ? '📄 Открыть на hh.ru' : srcCat === 'habr' ? '📘 Открыть на Хабре' : '🌐 На сайт компании',
+                text: srcCat === 'hh' ? 'Открыть на hh.ru' : srcCat === 'habr' ? 'На Хабр Карьере' : 'Открыть вакансию →',
                 url: directApplyUrl,
               });
             }
@@ -4944,14 +5108,14 @@ export async function scanChannelsAndSyncSupabase(notifySubscribers = true) {
                 inline_keyboard: [
                   [
                     {
-                      text: '🚀 Открыть в WebApp',
+                      text: 'Открыть в приложении',
                       web_app: { url: `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}vacancyId=${item.id}` },
                     },
                   ],
                   linkRow,
                   [
-                    { text: '💼 Вакансии', callback_data: 'vacancies:all' },
-                    { text: '🔔 Настройки пушей', callback_data: 'notify:menu' },
+                    { text: 'Стажировки', callback_data: 'vacancies:all' },
+                    { text: 'Уведомления', callback_data: 'notify:menu' },
                   ],
                 ],
               },
@@ -5052,9 +5216,8 @@ async function sendOrEditTelegram(chatId, text, replyMarkup, messageId = null, e
 export function getMainTgReplyKeyboard(webAppUrl = WEBAPP_URL) {
   return {
     keyboard: [
-      [{ text: '💼 Стажировки' }, { text: '🏢 Компании' }],
-      [{ text: '🔔 Уведомления' }, { text: '🚀 Открыть IT-Старт', web_app: { url: webAppUrl } }],
-      [{ text: '🗺 Роадмапы' }, { text: '❓ Тренажёр' }, { text: 'ℹ️ Помощь' }],
+      [{ text: 'Стажировки' }, { text: 'Компании' }],
+      [{ text: 'Уведомления' }, { text: 'Открыть IT-Старт', web_app: { url: webAppUrl } }],
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -5327,11 +5490,9 @@ export async function handleMessage(msg) {
 
     if (isAuthOnlyStart) {
       const authText =
-        `🔑 <b>Авторизация в IT-Старт</b>\n\n` +
-        `👤 Профиль: <b>${firstName}</b>${username ? ` (@${username})` : ''}\n` +
-        `🆔 Ваш Telegram ID: <code>${chatId}</code>\n` +
-        `🔔 Пуш-уведомления: ${syncedSub.is_active ? '<b>включены</b>' : '<b>отключены</b>'} (настраиваются в боте по команде /notifications)\n\n` +
-        `Нажмите кнопку ниже, чтобы войти на сайт или в WebApp — история просмотров, отклики, избранное и прогресс роадмапов будут сохраняться в облаке.`;
+        `<b>Вход в IT-Старт</b> · ${firstName}\n\n` +
+        `ID: <code>${chatId}</code> · Уведомления: ${syncedSub.is_active ? 'включены' : 'выключены'}\n` +
+        `Откройте приложение ниже — избранное, отклики и прогресс сохранятся.`;
 
       await callTelegram('sendMessage', {
         chat_id: chatId,
@@ -5339,66 +5500,44 @@ export async function handleMessage(msg) {
         parse_mode: 'HTML',
         reply_markup: {
           inline_keyboard: [
-            [{ text: '🚀 Открыть IT-Старт (WebApp)', web_app: { url: webAppUrlWithParams } }],
-            [{ text: '🌐 Войти в браузере', url: webAppUrlWithParams }],
-            [{ text: '🔔 Настроить уведомления в боте', callback_data: 'notify:menu' }],
+            [{ text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } }],
+            [
+              { text: 'Войти в браузере', url: webAppUrlWithParams },
+              { text: 'Уведомления', callback_data: 'notify:menu' },
+            ],
           ],
         },
       });
       return { ok: true, type: 'start', authOnly: true, chatId, replyText: authText };
     }
 
-    const activeDirNames = (syncedSub.directions || [])
-      .map((d) => SHORT_DIRECTION_LABELS[d])
-      .filter(Boolean);
-    const notifySummary = syncedSub.is_active
-      ? `✅ <b>Включены</b> (${activeDirNames.length > 0 ? activeDirNames.join(', ') : 'выберите направления'})`
-      : `🔕 <b>Отключены</b> (можно включить в «🔔 Уведомления»)`;
-
     const welcomeText =
-      `👋 <b>Привет, ${firstName}!</b>\n` +
-      `🆔 Chat ID: <code>${chatId}</code>\n` +
-      `🔔 Уведомления: ${notifySummary}\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `IT-Старт собирает стажировки и Junior-вакансии с <b>официальных сайтов компаний</b>, <b>hh.ru</b>, <b>Хабр Карьеры</b> и <b>Telegram-каналов</b>.\n\n` +
-      `💳 <b>Финтех:</b> Т-Банк, Сбер\n` +
-      `💻 <b>IT-компании:</b> Яндекс, Т1, Контур, Ozon, Directum, Авито, VK\n\n` +
-      `👇 Пользуйтесь удобным меню внизу экрана или выберите действие:`;
+      `<b>IT-Старт</b> · Привет, ${firstName}\n\n` +
+      `Стажировки и Junior-вакансии с сайтов компаний, hh.ru, Хабра и Telegram-каналов.\n` +
+      `Уведомления: ${syncedSub.is_active ? 'включены' : 'выключены'} · ID <code>${chatId}</code>`;
 
     const keyboard = {
       inline_keyboard: [
         [
           {
-            text: '🚀 Открыть IT-Старт WebApp',
+            text: 'Открыть IT-Старт',
             web_app: { url: webAppUrlWithParams },
           },
         ],
         [
-          { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-          { text: '🏢 Компании (Финтех / IT)', callback_data: 'companies' },
-        ],
-        [
-          { text: '🔔 Настроить уведомления', callback_data: 'notify:menu' },
-          { text: '🌐 Сайт', url: PUBLIC_WEB_URL },
+          { text: 'Стажировки', callback_data: 'vacancies:all' },
+          { text: 'Компании', callback_data: 'companies' },
+          { text: 'Уведомления', callback_data: 'notify:menu' },
         ],
       ],
     };
 
-    // Set/refresh persistent bottom ReplyKeyboard cleanly alongside main inline actions
     await callTelegram('sendMessage', {
       chat_id: chatId,
       text: welcomeText,
       parse_mode: 'HTML',
       reply_markup: keyboard,
     });
-    // Send lightweight reply keyboard hint only on explicit /start command so bottom navigation is always pinned
-    if (textClean.startsWith('/start') || strippedText === 'меню' || strippedText === 'главное меню') {
-      await callTelegram('sendMessage', {
-        chat_id: chatId,
-        text: '🧭 Быстрая панель навигации закреплена внизу ↓',
-        reply_markup: getMainTgReplyKeyboard(webAppUrlWithParams),
-      });
-    }
     return { ok: true, type: 'start', chatId, replyText: welcomeText };
   }
 
@@ -5438,19 +5577,18 @@ export async function handleMessage(msg) {
     await callTelegram('sendMessage', {
       chat_id: chatId,
       text:
-        `🔕 <b>Пуш-уведомления отключены.</b>\n` +
-        `━━━━━━━━━━━━━━━━━━━━\n` +
-        `Выбранные вами направления и история на сайте сохранены. Включить рассылку обратно можно в любой момент:`,
+        `<b>Уведомления отключены</b>\n\n` +
+        `Направления и история сохранены. Включить пуши обратно можно в любой момент.`,
       parse_mode: 'HTML',
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '🔔 Включить и настроить', callback_data: 'notify:toggle' },
-            { text: '💼 Стажировки', callback_data: 'vacancies:all' },
+            { text: 'Включить обратно', callback_data: 'notify:toggle' },
+            { text: 'Стажировки', callback_data: 'vacancies:all' },
           ],
           [
             {
-              text: '🚀 Открыть IT-Старт WebApp',
+              text: 'Открыть IT-Старт',
               web_app: {
                 url: `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=0#tg_chat_id=${chatId}`,
               },
@@ -5595,14 +5733,10 @@ export async function handleMessage(msg) {
     textClean === 'vk bot'
   ) {
     const text =
-      `📱 <b>IT-Старт во ВКонтакте:</b>\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `• <b>VK Бот:</b> Наш официальный бот сообщества ВКонтакте работает 24/7!\n` +
-      `• <b>VK Mini App:</b> Платформа оптимизирована для запуска внутри клиента VK.\n\n` +
-      `💬 <b>Диалог с ботом VK:</b> https://vk.com/im?sel=-242573933\n` +
-      `👥 <b>Группа ВКонтакте:</b> https://vk.com/club242573933\n` +
-      `🚀 <b>VK Mini App:</b> https://vk.com/app54857681\n` +
-      `🌐 <b>Веб-сайт:</b> ${PUBLIC_WEB_URL}`;
+      `<b>IT-Старт во ВКонтакте</b>\n\n` +
+      `• Бот ВК: https://vk.com/im?sel=-242573933\n` +
+      `• VK Mini App: https://vk.com/app54857681\n` +
+      `• Сайт: ${PUBLIC_WEB_URL}`;
 
     await callTelegram('sendMessage', {
       chat_id: chatId,
@@ -5611,12 +5745,12 @@ export async function handleMessage(msg) {
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '💬 Бот ВКонтакте', url: 'https://vk.com/im?sel=-242573933' },
-            { text: '🚀 VK Mini App', url: 'https://vk.com/app54857681' },
+            { text: 'Бот ВКонтакте', url: 'https://vk.com/im?sel=-242573933' },
+            { text: 'VK Mini App', url: 'https://vk.com/app54857681' },
           ],
           [
-            { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-            { text: '🌐 Веб-сайт', url: PUBLIC_WEB_URL },
+            { text: 'Стажировки', callback_data: 'vacancies:all' },
+            { text: 'Сайт', url: PUBLIC_WEB_URL },
           ],
         ],
       },
@@ -5634,24 +5768,20 @@ export async function handleMessage(msg) {
   ) {
     const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=1#tg_chat_id=${chatId}`;
     const text =
-      `✈️ <b>IT-Старт в Telegram:</b>\n` +
-      `━━━━━━━━━━━━━━━━━━━━\n` +
-      `Вы находитесь в официальном боте <b>@${BOT_USERNAME}</b>!\n\n` +
-      `• 🚀 Telegram WebApp: запускается в 1 клик прямо в чате\n` +
-      `• 🔔 Персональные пуш-уведомления о новых вакансиях\n` +
-      `• 🗺 Роадмапы и тренажёр собеседований\n\n` +
-      `🌐 <b>Веб-сайт:</b> ${PUBLIC_WEB_URL}\n` +
-      `📱 <b>ВКонтакте Mini App:</b> https://vk.com/app54857681`;
+      `<b>IT-Старт в Telegram</b> · @${BOT_USERNAME}\n\n` +
+      `• Приложение прямо в мессенджере\n` +
+      `• Уведомления о новых вакансиях по направлениям\n` +
+      `• Сайт: ${PUBLIC_WEB_URL}`;
     await callTelegram('sendMessage', {
       chat_id: chatId,
       text,
       parse_mode: 'HTML',
       reply_markup: {
         inline_keyboard: [
-          [{ text: '🚀 Запустить WebApp', web_app: { url: webAppUrlWithParams } }],
+          [{ text: 'Открыть приложение', web_app: { url: webAppUrlWithParams } }],
           [
-            { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-            { text: '🌐 Веб-сайт', url: PUBLIC_WEB_URL },
+            { text: 'Стажировки', callback_data: 'vacancies:all' },
+            { text: 'Сайт', url: PUBLIC_WEB_URL },
           ],
         ],
       },
@@ -5677,9 +5807,8 @@ export async function handleMessage(msg) {
 
   // 18. Default response
   const defaultText =
-    `Я получил ваше сообщение: «${textRaw.slice(0, 35)}» 🤔\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `Используйте меню команд или выберите действие ниже:`;
+    `Не понял запрос «${textRaw.slice(0, 35)}»\n\n` +
+    `Выберите раздел ниже или напишите название компании (например: Яндекс, Т-Банк, Контур).`;
 
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=1#tg_chat_id=${chatId}`;
 
@@ -5689,19 +5818,12 @@ export async function handleMessage(msg) {
     reply_markup: {
       inline_keyboard: [
         [
-          { text: '🚀 Запустить IT-Старт WebApp', web_app: { url: webAppUrlWithParams } },
+          { text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } },
         ],
         [
-          { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-          { text: '🏢 Компании', callback_data: 'companies' },
-        ],
-        [
-          { text: '🗺 Роадмапы', callback_data: 'roadmaps' },
-          { text: '❓ Тренажёр', callback_data: 'questions' },
-        ],
-        [
-          { text: '🌐 Веб-сайт', url: PUBLIC_WEB_URL },
-          { text: 'ℹ️ Помощь', callback_data: 'help' },
+          { text: 'Стажировки', callback_data: 'vacancies:all' },
+          { text: 'Компании', callback_data: 'companies' },
+          { text: 'Помощь', callback_data: 'help' },
         ],
       ],
     },
@@ -5717,7 +5839,7 @@ export function buildTgNotificationKeyboard(chatId, prefs = {}) {
   const isActive = Boolean(prefs.is_active);
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=${isActive ? '1' : '0'}#tg_chat_id=${chatId}`;
   const dirBtn = (id) => ({
-    text: `${selected.has(id) ? '✅' : '⬜'} ${SHORT_DIRECTION_LABELS[id] || id}`,
+    text: `${selected.has(id) ? '✓' : '·'} ${SHORT_DIRECTION_LABELS[id] || id}`,
     callback_data: `notify:dir:${id}`,
   });
 
@@ -5725,20 +5847,19 @@ export function buildTgNotificationKeyboard(chatId, prefs = {}) {
     inline_keyboard: [
       [
         {
-          text: isActive ? '🔕 Выключить пуш-уведомления' : '🔔 Включить пуш-уведомления',
+          text: isActive ? 'Уведомления: вкл · выключить' : 'Уведомления: выкл · включить',
           callback_data: 'notify:toggle',
         },
       ],
-      [dirBtn('frontend'), dirBtn('backend')],
-      [dirBtn('mobile'), dirBtn('data_science')],
-      [dirBtn('qa'), dirBtn('devops')],
+      [dirBtn('frontend'), dirBtn('backend'), dirBtn('mobile')],
+      [dirBtn('data_science'), dirBtn('qa'), dirBtn('devops')],
       [
-        { text: '✅ Выбрать все', callback_data: 'notify:all' },
-        { text: '🗑 Сбросить', callback_data: 'notify:clear' },
+        { text: 'Выбрать все', callback_data: 'notify:all' },
+        { text: 'Сбросить', callback_data: 'notify:clear' },
       ],
       [
-        { text: '💼 Вакансии', callback_data: 'vacancies:all' },
-        { text: '🚀 Открыть WebApp', web_app: { url: webAppUrlWithParams } },
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
+        { text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } },
       ],
     ],
   };
@@ -5761,18 +5882,16 @@ export async function sendNotificationSettings(chatId, fallbackMeta = {}, messag
 
   const selectedDirs = Array.isArray(prefs.directions) ? prefs.directions : [];
   const selectedNames = selectedDirs.map((id) => SHORT_DIRECTION_LABELS[id]).filter(Boolean);
-  const statusLine = prefs.is_active ? '✅ <b>Включены</b>' : '🔕 <b>Отключены</b>';
+  const statusLine = prefs.is_active ? '<b>включены</b>' : '<b>отключены</b>';
 
   const text =
-    `🔔 <b>Настройка уведомлений IT-Старт</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `• Статус рассылки: ${statusLine}\n` +
-    `• Направления (${selectedDirs.length}/${ALL_DIRECTION_IDS.length}): <code>${
-      selectedNames.length > 0 ? selectedNames.join(', ') : 'не выбраны'
-    }</code>\n\n` +
-    `Отмечайте нужные направления кнопками ниже — изменения сразу сохраняются для вашего профиля <code>${chatId}</code>.\n` +
+    `<b>Уведомления</b> · ${statusLine}\n\n` +
+    `Направления (${selectedDirs.length}/${ALL_DIRECTION_IDS.length}): ${
+      selectedNames.length > 0 ? selectedNames.join(' · ') : 'не выбраны'
+    }\n` +
+    `Отмечайте треки ниже — настройки сохраняются сразу.` +
     (prefs.is_active && selectedDirs.length === 0
-      ? `\n⚠️ <i>Выберите хотя бы одно направление, чтобы получать пуши.</i>`
+      ? `\n\nВыберите хотя бы одно направление.`
       : '');
 
   await sendOrEditTelegram(chatId, text, buildTgNotificationKeyboard(chatId, prefs), messageId);
@@ -5794,11 +5913,9 @@ export async function sendSubscribe(chatId, firstName = 'Разработчик'
   const selectedNames = (sub.directions || []).map((id) => SHORT_DIRECTION_LABELS[id]).filter(Boolean);
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&tg_username=${encodeURIComponent(username || '')}&tg_first_name=${encodeURIComponent(firstName || '')}&subscribed=1#tg_chat_id=${chatId}`;
   const text =
-    `🔔 <b>Уведомления успешно включены!</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `🆔 Chat ID: <code>${chatId}</code>\n` +
-    `📌 Активные направления: <code>${selectedNames.length > 0 ? selectedNames.join(', ') : 'все'}</code>\n\n` +
-    `Настроить конкретные направления (Frontend, Backend, Mobile, DS, QA, DevOps) или отключить пуши можно прямо здесь в боте:`;
+    `<b>Уведомления включены</b>\n\n` +
+    `Направления: ${selectedNames.length > 0 ? selectedNames.join(' · ') : 'все'}\n` +
+    `ID: <code>${chatId}</code>`;
 
   await callTelegram('sendMessage', {
     chat_id: chatId,
@@ -5807,15 +5924,12 @@ export async function sendSubscribe(chatId, firstName = 'Разработчик'
     reply_markup: {
       inline_keyboard: [
         [
-          { text: '⚙️ Настроить направления', callback_data: 'notify:menu' },
-          { text: '🔕 Выключить', callback_data: 'notify:toggle' },
+          { text: 'Настроить направления', callback_data: 'notify:menu' },
+          { text: 'Выключить', callback_data: 'notify:toggle' },
         ],
         [
-          { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-          { text: '🏢 Компании', callback_data: 'companies' },
-        ],
-        [
-          { text: '🚀 Открыть WebApp', web_app: { url: webAppUrlWithParams } },
+          { text: 'Стажировки', callback_data: 'vacancies:all' },
+          { text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } },
         ],
       ],
     },
@@ -5829,13 +5943,9 @@ export async function sendSubscribe(chatId, firstName = 'Разработчик'
 export async function sendId(chatId, firstName = 'Разработчик', username = '') {
   const prefs = await getTgUserPrefs(chatId, { first_name: firstName, username });
   const text =
-    `🆔 <b>Ваш профиль Telegram в IT-Старт:</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `• Chat ID: <code>${chatId}</code>\n` +
-    `• Username: @${username || 'не указан'}\n` +
-    `• Имя: <b>${firstName}</b>\n` +
-    `• Уведомления: ${prefs.is_active ? '✅ Включены' : '🔕 Отключены'}\n\n` +
-    `Этот ID синхронизирует избранное, отклики и роадмапы с сайтом и Telegram WebApp.`;
+    `<b>Профиль IT-Старт</b> · ${firstName}${username ? ` (@${username})` : ''}\n\n` +
+    `Telegram ID: <code>${chatId}</code>\n` +
+    `Уведомления: ${prefs.is_active ? 'включены' : 'отключены'}`;
 
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&tg_username=${encodeURIComponent(username || '')}&tg_first_name=${encodeURIComponent(firstName || '')}&subscribed=${prefs.is_active ? '1' : '0'}#tg_chat_id=${chatId}`;
 
@@ -5846,11 +5956,11 @@ export async function sendId(chatId, firstName = 'Разработчик', usern
     reply_markup: {
       inline_keyboard: [
         [
-          { text: '🚀 Запустить IT-Старт WebApp', web_app: { url: webAppUrlWithParams } },
+          { text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } },
         ],
         [
-          { text: '🔔 Уведомления', callback_data: 'notify:menu' },
-          { text: '💼 Стажировки', callback_data: 'vacancies:all' },
+          { text: 'Уведомления', callback_data: 'notify:menu' },
+          { text: 'Стажировки', callback_data: 'vacancies:all' },
         ],
       ],
     },
@@ -5859,7 +5969,7 @@ export async function sendId(chatId, firstName = 'Разработчик', usern
 }
 
 /**
- * Send vacancies list with segment, source, direction filters and pagination
+ * Send vacancies list with clean layout and expandable filters
  */
 export async function sendVacancies(chatId, filter = 'all', page = 0, sourceFilter = 'all', messageId = null) {
   const allList = await getActiveInternships();
@@ -5869,7 +5979,7 @@ export async function sendVacancies(chatId, filter = 'all', page = 0, sourceFilt
     : 'all';
 
   let list = allList;
-  let titlePrefix = '🔥 <b>Актуальные IT-стажировки';
+  let titlePrefix = 'Актуальные стажировки';
 
   const dirMatch = normalizedFilter !== 'all' ? resolveDirectionByQuery(normalizedFilter) : null;
   const companyMatch =
@@ -5882,16 +5992,16 @@ export async function sendVacancies(chatId, filter = 'all', page = 0, sourceFilt
 
   if (normalizedFilter === 'fintech') {
     list = list.filter((i) => getCompanySegmentBot(i.company || i.companyId) === 'fintech');
-    titlePrefix = '💳 <b>Финтех-стажировки';
+    titlePrefix = 'Финтех-стажировки';
   } else if (normalizedFilter === 'it') {
     list = list.filter((i) => getCompanySegmentBot(i.company || i.companyId) === 'it');
-    titlePrefix = '💻 <b>Стажировки в IT-компаниях';
+    titlePrefix = 'Стажировки в IT-компаниях';
   } else if (dirMatch) {
     list = list.filter((i) => (i.directionId || '').toLowerCase() === dirMatch);
-    titlePrefix = `🔥 <b>Стажировки: ${DIRECTION_TITLES[dirMatch] || dirMatch}`;
+    titlePrefix = DIRECTION_TITLES[dirMatch] || dirMatch;
   } else if (companyMatch) {
     list = list.filter((i) => i.companyId === companyMatch.id || findCompanyByQuery(i.company)?.id === companyMatch.id);
-    titlePrefix = `🏢 <b>Вакансии ${companyMatch.name}`;
+    titlePrefix = companyMatch.name;
   } else if (normalizedFilter !== 'all') {
     list = list.filter(
       (i) =>
@@ -5900,7 +6010,7 @@ export async function sendVacancies(chatId, filter = 'all', page = 0, sourceFilt
         (i.company || '').toLowerCase().includes(normalizedFilter) ||
         (i.tags || []).some((t) => t.toLowerCase().includes(normalizedFilter))
     );
-    titlePrefix = `🔍 <b>Поиск «${filter}»`;
+    titlePrefix = `Поиск «${filter}»`;
   }
 
   if (normalizedSource !== 'all') {
@@ -5915,62 +6025,47 @@ export async function sendVacancies(chatId, filter = 'all', page = 0, sourceFilt
     telegram: 'Telegram-каналы',
   };
 
-  const pageSize = 5;
+  const pageSize = 4;
   const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
   const safePage = Math.max(0, Math.min(Number(page) || 0, totalPages - 1));
   const slice = list.slice(safePage * pageSize, (safePage + 1) * pageSize);
 
-  let text = `${titlePrefix} (${list.length})</b>\n`;
-  text += `📡 Источник: <b>${sourceTitleMap[normalizedSource]}</b> • Стр. ${safePage + 1}/${totalPages}\n`;
-  text += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+  let text = `<b>${titlePrefix}</b> · ${list.length}\n`;
+  text += `${normalizedSource !== 'all' ? `${sourceTitleMap[normalizedSource]} · ` : ''}Стр. ${safePage + 1} из ${totalPages}\n\n`;
 
   if (slice.length === 0) {
-    text += `🔍 По выбранному фильтру пока нет открытых стажировок.\nПопробуйте выбрать «Все» или сменить источник ниже.`;
+    text += `По выбранному фильтру пока ничего нет. Нажмите «Фильтры» ниже.`;
   } else {
     slice.forEach((item, idx) => {
       const globalNum = safePage * pageSize + idx + 1;
       const applyUrl = item.applyUrl || item.url || PUBLIC_WEB_URL;
       const webAppVacancyUrl = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}vacancyId=${item.id}`;
-      const channel = resolveChannelHandle(item.sourceChannel || item.channel, item.company);
-      const stack = Array.isArray(item.tags) && item.tags.length > 0 ? item.tags.slice(0, 4).join(' • ') : '';
       const salaryFormatted = formatSalary(item.salary);
       const loc = formatLocation(item);
       const srcCat = getVacancySourceCategoryBot(item);
-      const segBadge = getCompanySegmentBot(item.company || item.companyId) === 'fintech' ? '💳' : '💻';
       const tgPostUrl =
         item.sourcePostUrl && item.sourcePostUrl.includes('t.me/')
           ? item.sourcePostUrl
           : applyUrl.includes('t.me/')
           ? applyUrl
           : '';
+      const deadlinePart =
+        item.recruitmentType === 'scheduled' && item.applicationDeadline
+          ? ` · ${item.applicationDeadline}`
+          : '';
+      const cleanTitle = normalizeVacancyTitle(item.title || '', item.description || '', item.company);
+      const linkUrl = srcCat === 'telegram' && tgPostUrl ? tgPostUrl : applyUrl;
+      const linkLabel = srcCat === 'telegram' && tgPostUrl ? 'К посту в TG →' : 'Открыть вакансию →';
 
-      text += `<b>${globalNum}. ${segBadge} ${item.company}</b>\n`;
-      text += `💼 <b>${item.title}</b>\n`;
-      text += `💰 ${salaryFormatted} | 📍 ${loc}\n`;
-      if (item.recruitmentType === 'scheduled' && item.applicationDeadline) {
-        text += `⏳ Набор: <i>${item.applicationDeadline}</i>\n`;
-      }
-      if (stack) {
-        text += `🏷 <code>${stack}</code>\n`;
-      }
-
-      if (srcCat === 'telegram' && tgPostUrl) {
-        const extraSite =
-          applyUrl && applyUrl !== tgPostUrl && !applyUrl.includes('t.me/')
-            ? ` • <a href="${applyUrl}">Сайт</a>`
-            : '';
-        text += `💬 Пост в <code>${channel}</code> ➔ <a href="${tgPostUrl}"><b>К посту в TG →</b></a>${extraSite} • <a href="${webAppVacancyUrl}">WebApp</a>\n`;
-      } else {
-        const srcBadge =
-          srcCat === 'hh' ? '📄 hh.ru' : srcCat === 'habr' ? '📘 Хабр Карьера' : `🌐 Оф. сайт`;
-        text += `${srcBadge} ➔ <a href="${applyUrl}"><b>Открыть вакансию →</b></a> • <a href="${webAppVacancyUrl}">WebApp</a>\n`;
-      }
-      text += `─────────────────────\n`;
+      text += `<b>${globalNum}. ${item.company}</b> — ${cleanTitle}\n`;
+      text += `${salaryFormatted} · ${loc}${deadlinePart}\n`;
+      text += `<a href="${linkUrl}">${linkLabel}</a> · <a href="${webAppVacancyUrl}">В приложении</a>\n\n`;
     });
   }
 
+  text = text.trimEnd();
   if (text.length > 3900) {
-    text = text.slice(0, 3850) + '\n\n<i>(Список сокращён, откройте WebApp для полного просмотра)</i>';
+    text = text.slice(0, 3850) + '\n\n<i>Полный список — в приложении</i>';
   }
 
   const prefs = await getTgUserPrefs(chatId);
@@ -5980,56 +6075,65 @@ export async function sendVacancies(chatId, filter = 'all', page = 0, sourceFilt
   if (totalPages > 1) {
     const navRow = [];
     if (safePage > 0) {
-      navRow.push({ text: '⬅️ Назад', callback_data: `vac:${normalizedFilter}:${normalizedSource}:${safePage - 1}` });
+      navRow.push({ text: '←', callback_data: `vac:${normalizedFilter}:${normalizedSource}:${safePage - 1}` });
     }
     navRow.push({ text: `${safePage + 1} / ${totalPages}`, callback_data: 'notify:noop' });
     if (safePage < totalPages - 1) {
-      navRow.push({ text: 'Вперёд ➡️', callback_data: `vac:${normalizedFilter}:${normalizedSource}:${safePage + 1}` });
+      navRow.push({ text: '→', callback_data: `vac:${normalizedFilter}:${normalizedSource}:${safePage + 1}` });
     }
     rows.push(navRow);
   }
 
   rows.push([
-    { text: normalizedFilter === 'all' ? '• Все' : 'Все', callback_data: `vac:all:${normalizedSource}:0` },
-    { text: normalizedFilter === 'fintech' ? '• Финтех' : '💳 Финтех', callback_data: `vac:fintech:${normalizedSource}:0` },
-    { text: normalizedFilter === 'it' ? '• IT' : '💻 IT', callback_data: `vac:it:${normalizedSource}:0` },
+    { text: 'Фильтры', callback_data: `vacfilters:${normalizedFilter}:${normalizedSource}` },
+    { text: 'Компании', callback_data: 'companies:edit' },
+    { text: 'Приложение', web_app: { url: webAppUrlWithParams } },
   ]);
 
-  rows.push([
-    { text: normalizedSource === 'all' ? '• Все ист.' : 'Все ист.', callback_data: `vac:${normalizedFilter}:all:0` },
-    { text: normalizedSource === 'official' ? '• Оф. сайты' : '🌐 Оф. сайты', callback_data: `vac:${normalizedFilter}:official:0` },
-    { text: normalizedSource === 'telegram' ? '• Telegram' : '💬 Telegram', callback_data: `vac:${normalizedFilter}:telegram:0` },
-  ]);
-
-  rows.push([
-    { text: normalizedSource === 'hh' ? '• hh.ru' : '📄 hh.ru', callback_data: `vac:${normalizedFilter}:hh:0` },
-    { text: normalizedSource === 'habr' ? '• Хабр' : '📘 Хабр Карьера', callback_data: `vac:${normalizedFilter}:habr:0` },
-  ]);
-
-  rows.push([
-    { text: normalizedFilter === 'frontend' ? '• Frontend' : 'Frontend', callback_data: `vac:frontend:${normalizedSource}:0` },
-    { text: normalizedFilter === 'backend' ? '• Backend' : 'Backend', callback_data: `vac:backend:${normalizedSource}:0` },
-    { text: normalizedFilter === 'mobile' ? '• Mobile' : 'Mobile', callback_data: `vac:mobile:${normalizedSource}:0` },
-  ]);
-
-  rows.push([
-    { text: normalizedFilter === 'data_science' ? '• DS/ML' : 'DS/ML', callback_data: `vac:data_science:${normalizedSource}:0` },
-    { text: normalizedFilter === 'qa' ? '• QA' : 'QA', callback_data: `vac:qa:${normalizedSource}:0` },
-    { text: normalizedFilter === 'devops' ? '• DevOps' : 'DevOps', callback_data: `vac:devops:${normalizedSource}:0` },
-  ]);
-
-  rows.push([
-    { text: '🏢 Компании', callback_data: 'companies:edit' },
-    { text: '🔔 Уведомления', callback_data: 'notify:menu' },
-    { text: '🚀 WebApp', web_app: { url: webAppUrlWithParams } },
-  ]);
+  if (normalizedFilter !== 'all' || normalizedSource !== 'all') {
+    rows.push([{ text: 'Сбросить фильтры', callback_data: 'vac:all:all:0' }]);
+  }
 
   await sendOrEditTelegram(chatId, text, { inline_keyboard: rows }, messageId);
   return { ok: true, type: 'vacancies', chatId, filter: normalizedFilter, sourceFilter: normalizedSource, page: safePage, count: list.length };
 }
 
 /**
- * Send monitored companies overview grouped by Fintech vs IT
+ * Compact filter picker sub-screen for Telegram vacancies
+ */
+export async function sendVacancyFilters(chatId, filter = 'all', sourceFilter = 'all', messageId = null) {
+  const f = String(filter || 'all').toLowerCase();
+  const s = String(sourceFilter || 'all').toLowerCase();
+
+  const text =
+    `<b>Фильтры стажировок</b>\n\n` +
+    `Направление / компания: <code>${f}</code>\n` +
+    `Источник: <code>${s}</code>`;
+
+  const fBtn = (label, nextF) => ({
+    text: f === nextF ? `✓ ${label}` : label,
+    callback_data: `vac:${nextF}:${s}:0`,
+  });
+  const sBtn = (label, nextS) => ({
+    text: s === nextS ? `✓ ${label}` : label,
+    callback_data: `vac:${f}:${nextS}:0`,
+  });
+
+  const rows = [
+    [fBtn('Frontend', 'frontend'), fBtn('Backend', 'backend'), fBtn('Mobile', 'mobile')],
+    [fBtn('DS / ML', 'data_science'), fBtn('QA', 'qa'), fBtn('DevOps', 'devops')],
+    [fBtn('Все', 'all'), fBtn('Финтех', 'fintech'), fBtn('IT-компании', 'it')],
+    [sBtn('Все ист.', 'all'), sBtn('Оф. сайты', 'official'), sBtn('Telegram', 'telegram')],
+    [sBtn('hh.ru', 'hh'), sBtn('Хабр Карьера', 'habr')],
+    [{ text: '← К стажировкам', callback_data: `vac:${f}:${s}:0` }],
+  ];
+
+  await sendOrEditTelegram(chatId, text, { inline_keyboard: rows }, messageId);
+  return { ok: true, type: 'vacfilters', chatId, filter: f, sourceFilter: s };
+}
+
+/**
+ * Send monitored companies overview (minimalist)
  */
 export async function sendCompanies(chatId, messageId = null) {
   const allList = await getActiveInternships();
@@ -6039,21 +6143,16 @@ export async function sendCompanies(chatId, messageId = null) {
   const fintechCompanies = COMPANIES_DATA.filter((c) => getCompanySegmentBot(c.name) === 'fintech');
   const itCompanies = COMPANIES_DATA.filter((c) => getCompanySegmentBot(c.name) !== 'fintech');
 
-  let text = `🏢 <b>Работодатели и программы стажировок</b>\n━━━━━━━━━━━━━━━━━━━━\n\n`;
-  text += `💳 <b>Финтех-компании:</b>\n`;
+  let text = `<b>Компании</b> · ${COMPANIES_DATA.length}\n\n`;
+  text += `<b>Финтех</b>\n`;
   fintechCompanies.forEach((c) => {
-    const cnt = countFor(c.id);
-    text += `• <b>${c.name}</b> — ${cnt} вак. (<code>${c.channel}</code>)\n`;
+    text += `• ${c.name} — ${countFor(c.id)}\n`;
   });
 
-  text += `\n💻 <b>IT-компании и бигтех:</b>\n`;
+  text += `\n<b>IT-компании</b>\n`;
   itCompanies.forEach((c) => {
-    const cnt = countFor(c.id);
-    text += `• <b>${c.name}</b> — ${cnt} вак. (<code>${c.channel}</code>)\n`;
+    text += `• ${c.name} — ${countFor(c.id)}\n`;
   });
-
-  text += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-  text += `💡 <i>Нажмите на компанию ниже для просмотра её открытых позиций:</i>`;
 
   const prefs = await getTgUserPrefs(chatId);
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=${prefs.is_active ? '1' : '0'}#tg_chat_id=${chatId}`;
@@ -6061,28 +6160,23 @@ export async function sendCompanies(chatId, messageId = null) {
   const keyboard = {
     inline_keyboard: [
       [
-        { text: `💳 Т-Банк (${countFor('tbank')})`, callback_data: 'company:tbank' },
-        { text: `🟢 Сбер (${countFor('sber')})`, callback_data: 'company:sber' },
+        { text: `Т-Банк (${countFor('tbank')})`, callback_data: 'company:tbank' },
+        { text: `Сбер (${countFor('sber')})`, callback_data: 'company:sber' },
+        { text: `Яндекс (${countFor('yandex')})`, callback_data: 'company:yandex' },
       ],
       [
-        { text: `🔍 Яндекс (${countFor('yandex')})`, callback_data: 'company:yandex' },
-        { text: `🏢 Т1 (${countFor('t1')})`, callback_data: 'company:t1' },
-        { text: `💼 Контур (${countFor('kontur')})`, callback_data: 'company:kontur' },
+        { text: `Т1 (${countFor('t1')})`, callback_data: 'company:t1' },
+        { text: `Контур (${countFor('kontur')})`, callback_data: 'company:kontur' },
+        { text: `Ozon (${countFor('ozon')})`, callback_data: 'company:ozon' },
       ],
       [
-        { text: `📦 Ozon (${countFor('ozon')})`, callback_data: 'company:ozon' },
-        { text: `⚡ Directum (${countFor('directum')})`, callback_data: 'company:directum' },
-        { text: `🟣 Авито (${countFor('avito')})`, callback_data: 'company:avito' },
-        { text: `🔷 VK (${countFor('vk')})`, callback_data: 'company:vk' },
+        { text: `Directum (${countFor('directum')})`, callback_data: 'company:directum' },
+        { text: `Авито (${countFor('avito')})`, callback_data: 'company:avito' },
+        { text: `VK (${countFor('vk')})`, callback_data: 'company:vk' },
       ],
       [
-        { text: '💳 Все из Финтеха', callback_data: 'vac:fintech:all:0' },
-        { text: '💻 Все IT-компании', callback_data: 'vac:it:all:0' },
-      ],
-      [
-        { text: '💼 Все вакансии', callback_data: 'vacancies:all' },
-        { text: '🔔 Уведомления', callback_data: 'notify:menu' },
-        { text: '🚀 WebApp', web_app: { url: webAppUrlWithParams } },
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
+        { text: 'Приложение', web_app: { url: webAppUrlWithParams } },
       ],
     ],
   };
@@ -6105,28 +6199,24 @@ export async function sendCompanyVacancies(chatId, companyId, page = 0, messageI
     (i) => i.companyId === company.id || findCompanyByQuery(i.company)?.id === company.id
   );
 
-  const pageSize = 5;
+  const pageSize = 4;
   const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
   const safePage = Math.max(0, Math.min(Number(page) || 0, totalPages - 1));
   const slice = list.slice(safePage * pageSize, (safePage + 1) * pageSize);
 
-  const segLabel = getCompanySegmentBot(company.name) === 'fintech' ? '💳 Финтех' : '💻 IT-компания';
-  let text = `🏢 <b>${company.name}</b> (${segLabel})\n`;
-  text += `━━━━━━━━━━━━━━━━━━━━\n`;
-  text += `📝 <i>${company.description}</i>\n`;
-  text += `🛠 <code>${company.stack}</code>\n\n`;
-  text += `🔥 <b>Открытые стажировки (${list.length}):</b> • Стр. ${safePage + 1}/${totalPages}\n`;
-  text += `━━━━━━━━━━━━━━━━━━━━\n`;
+  let text = `<b>${company.name}</b> · ${list.length}\n`;
+  text += `${company.description}\n`;
+  text += `Стр. ${safePage + 1} из ${totalPages}\n\n`;
 
   if (slice.length === 0) {
-    text += `🔍 Сейчас прямых позиций в базе нет, но парсер отслеживает <code>${company.channel}</code> 24/7!\n`;
+    text += `Открытых позиций сейчас нет — канал <code>${company.channel}</code> отслеживается автоматически.`;
   } else {
     slice.forEach((item, idx) => {
       const globalNum = safePage * pageSize + idx + 1;
       const applyUrl = item.applyUrl || item.url || PUBLIC_WEB_URL;
+      const webAppVacancyUrl = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}vacancyId=${item.id}`;
       const salaryFormatted = formatSalary(item.salary);
       const loc = formatLocation(item);
-      const stack = Array.isArray(item.tags) && item.tags.length > 0 ? item.tags.slice(0, 4).join(' • ') : '';
       const srcCat = getVacancySourceCategoryBot(item);
       const tgPostUrl =
         item.sourcePostUrl && item.sourcePostUrl.includes('t.me/')
@@ -6134,42 +6224,36 @@ export async function sendCompanyVacancies(chatId, companyId, page = 0, messageI
           : applyUrl.includes('t.me/')
           ? applyUrl
           : '';
+      const deadlinePart =
+        item.recruitmentType === 'scheduled' && item.applicationDeadline
+          ? ` · ${item.applicationDeadline}`
+          : '';
+      const cleanTitle = normalizeVacancyTitle(item.title || '', item.description || '', company.name);
+      const linkUrl = srcCat === 'telegram' && tgPostUrl ? tgPostUrl : applyUrl;
+      const linkLabel = srcCat === 'telegram' && tgPostUrl ? 'К посту в TG →' : 'Открыть вакансию →';
 
-      text += `<b>${globalNum}. ${item.title}</b>\n`;
-      text += `💰 ${salaryFormatted} | 📍 ${loc}\n`;
-      if (item.recruitmentType === 'scheduled' && item.applicationDeadline) {
-        text += `⏳ Набор: <i>${item.applicationDeadline}</i>\n`;
-      }
-      if (stack) {
-        text += `🏷 <code>${stack}</code>\n`;
-      }
-      if (srcCat === 'telegram' && tgPostUrl) {
-        text += `💬 <a href="${tgPostUrl}"><b>К посту в TG →</b></a>\n`;
-      } else {
-        text += `🔗 <a href="${applyUrl}"><b>Откликнуться →</b></a>\n`;
-      }
-      text += `─────────────────────\n`;
+      text += `<b>${globalNum}. ${cleanTitle}</b>\n`;
+      text += `${salaryFormatted} · ${loc}${deadlinePart}\n`;
+      text += `<a href="${linkUrl}">${linkLabel}</a> · <a href="${webAppVacancyUrl}">В приложении</a>\n\n`;
     });
   }
 
+  text = text.trimEnd();
   const prefs = await getTgUserPrefs(chatId);
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=${prefs.is_active ? '1' : '0'}#tg_chat_id=${chatId}`;
 
   const inline_keyboard = [];
   if (totalPages > 1) {
     const nav = [];
-    if (safePage > 0) nav.push({ text: '⬅️ Назад', callback_data: `company:${company.id}:${safePage - 1}` });
+    if (safePage > 0) nav.push({ text: '←', callback_data: `company:${company.id}:${safePage - 1}` });
     nav.push({ text: `${safePage + 1} / ${totalPages}`, callback_data: 'notify:noop' });
-    if (safePage < totalPages - 1) nav.push({ text: 'Вперёд ➡️', callback_data: `company:${company.id}:${safePage + 1}` });
+    if (safePage < totalPages - 1) nav.push({ text: '→', callback_data: `company:${company.id}:${safePage + 1}` });
     inline_keyboard.push(nav);
   }
   inline_keyboard.push([
-    { text: `📢 Канал ${company.channel}`, url: company.channelUrl },
-    { text: '🚀 В WebApp', web_app: { url: webAppUrlWithParams } },
-  ]);
-  inline_keyboard.push([
-    { text: '◀️ К компаниям', callback_data: 'companies:edit' },
-    { text: '🔔 Уведомления', callback_data: 'notify:menu' },
+    { text: '← Компании', callback_data: 'companies:edit' },
+    { text: `Канал ${company.channel}`, url: company.channelUrl },
+    { text: 'Приложение', web_app: { url: webAppUrlWithParams } },
   ]);
 
   await sendOrEditTelegram(chatId, text, { inline_keyboard }, messageId);
@@ -6182,36 +6266,28 @@ export async function sendCompanyVacancies(chatId, companyId, page = 0, messageI
 export async function runManualScan(chatId) {
   await callTelegram('sendMessage', {
     chat_id: chatId,
-    text: `⚡ <b>Запуск полного сканирования...</b>\n\nОпрашиваем ${ALL_TARGET_TG_CHANNELS.length} Telegram-каналов и ${CAREER_WEBSITES_DATA.length} карьерных сайтов...`,
+    text: `<b>Сканирование запущено</b>\n\nПроверяем ${ALL_TARGET_TG_CHANNELS.length} каналов и ${CAREER_WEBSITES_DATA.length} сайтов...`,
     parse_mode: 'HTML',
   });
 
   const res = await scanChannelsAndSyncSupabase(true);
 
   const reportText =
-    `✅ <b>Сканирование источников успешно завершено!</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `• Проверено Telegram-каналов: <b>${res.channelsChecked}</b>\n` +
-    `• Проверено карьерных сайтов/API: <b>${res.websitesChecked}</b>\n` +
-    `• Спарсено новых вакансий: <b>${res.parsedCount}</b>\n` +
-    `• Всего активных стажировок в базе: <b>${res.totalActive}</b>\n` +
-    `• Синхронизировано с Supabase: <b>${res.savedCount}</b>\n` +
-    `• Отправлено пуш-уведомлений: <b>${res.sentPushes}</b>\n\n` +
-    `Все свежие стажировки доступны по команде /vacancies и в WebApp!`;
+    `<b>Сканирование завершено</b>\n\n` +
+    `Каналов: ${res.channelsChecked} · Сайтов: ${res.websitesChecked}\n` +
+    `Активных вакансий: <b>${res.totalActive}</b> (синхронизировано: ${res.savedCount})\n` +
+    `Уведомлений отправлено: ${res.sentPushes}`;
 
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=1#tg_chat_id=${chatId}`;
 
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '💼 Вакансии', callback_data: 'vacancies:all' },
-        { text: '📊 Статус', callback_data: 'status' },
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
+        { text: 'Статус', callback_data: 'status' },
       ],
       [
-        { text: '🚀 Открыть WebApp', web_app: { url: webAppUrlWithParams } },
-      ],
-      [
-        { text: '🌐 Веб-сайт', url: PUBLIC_WEB_URL },
+        { text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } },
       ],
     ],
   };
@@ -6235,34 +6311,23 @@ export async function sendStatus(chatId) {
   const uptimeFormatted = uptimeHours > 0 ? `${uptimeHours} ч ${uptimeMinutes % 60} мин` : `${uptimeMinutes} мин`;
 
   const statusText =
-    `📊 <b>Статус IT-Старт Парсера & Серверов:</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `• <b>Telegram Бот:</b> @${BOT_USERNAME} (Long Polling 24/7)\n` +
-    `• <b>VK Бот:</b> Онлайн (Bots Long Poll API & VK Mini App)\n` +
-    `• <b>Аптайм сервера:</b> ${uptimeFormatted} (порт ${PORT})\n` +
-    `• <b>Всего активных вакансий в базе:</b> <b>${LAST_SCAN_STATUS.totalActive || 16}</b>\n` +
-    `• <b>Telegram-каналов в мониторинге:</b> <b>${ALL_TARGET_TG_CHANNELS.length}</b> источников\n` +
-    `  <i>(@tbank_team, @KonturTech, @Life_in_Directum, @t1career, @yandex_intern, @forjunior...)</i>\n` +
-    `• <b>Карьерных сайтов & API:</b> <b>${CAREER_WEBSITES_DATA.length}</b> источников\n` +
-    `  <i>(career.directum.ru, kontur.ru, fintech.tbank.ru, t1.ru, Habr Career...)</i>\n` +
-    `• <b>Последняя синхронизация:</b> <code>${LAST_SCAN_STATUS.lastScanAt ? new Date(LAST_SCAN_STATUS.lastScanAt).toLocaleTimeString('ru-RU') : 'недавно'}</code>\n` +
-    `• <b>Синхронизировано в Supabase:</b> ${LAST_SCAN_STATUS.savedCount || 0} вакансий\n` +
-    `• <b>Разослано пуш-уведомлений:</b> ${LAST_SCAN_STATUS.sentPushes || 0}\n\n` +
-    `💡 <i>Для обновления отправьте команду /parse или /sync</i>`;
+    `<b>Статус IT-Старт</b>\n\n` +
+    `Бот: @${BOT_USERNAME} · VK: онлайн\n` +
+    `Аптайм: ${uptimeFormatted}\n` +
+    `Вакансий в базе: <b>${LAST_SCAN_STATUS.totalActive || 0}</b>\n` +
+    `Источников: ${ALL_TARGET_TG_CHANNELS.length} TG-каналов · ${CAREER_WEBSITES_DATA.length} сайтов\n` +
+    `Обновление: <code>${LAST_SCAN_STATUS.lastScanAt ? new Date(LAST_SCAN_STATUS.lastScanAt).toLocaleTimeString('ru-RU') : 'недавно'}</code>`;
 
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=1#tg_chat_id=${chatId}`;
 
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '⚡ Скан', callback_data: 'parse' },
-        { text: '💼 Стажировки', callback_data: 'vacancies:all' },
+        { text: 'Обновить сейчас', callback_data: 'parse' },
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
       ],
       [
-        { text: '🚀 Открыть WebApp', web_app: { url: webAppUrlWithParams } },
-      ],
-      [
-        { text: '🌐 Веб-сайт', url: PUBLIC_WEB_URL },
+        { text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } },
       ],
     ],
   };
@@ -6282,16 +6347,14 @@ export async function sendStatus(chatId) {
  */
 export async function sendRoadmaps(chatId) {
   const text =
-    `🗺 <b>Интерактивные Роадмапы IT-Старт:</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `1. 💻 <b>Frontend:</b> JS / TS ➔ React, Vue, Angular\n` +
-    `2. ⚙️ <b>Backend:</b> REST, SQL, Docker ➔ Python, Go, Java\n` +
-    `3. 📱 <b>Mobile:</b> Архитектура ➔ Android, iOS, Flutter\n` +
-    `4. 🤖 <b>Data Science:</b> Python, SQL ➔ ML, LLM & AI\n` +
-    `5. 🧪 <b>QA:</b> Тест-дизайн ➔ Manual & Auto (Playwright)\n` +
-    `6. ☁️ <b>DevOps:</b> Linux, CI/CD ➔ Docker & Kubernetes\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `🎯 <i>Интерактивное древо (roadmap.sh style) с чекбоксами навыков и подсчетом прогресса в % доступно в WebApp!</i>`;
+    `<b>Роадмапы IT-Старт</b>\n\n` +
+    `• Frontend — JS, TS, React, Vue, Angular\n` +
+    `• Backend — Python, Go, Java, Node.js, SQL\n` +
+    `• Mobile — Android, iOS, Flutter\n` +
+    `• Data Science — Python, SQL, ML, LLM\n` +
+    `• QA — Тест-дизайн, API, Playwright\n` +
+    `• DevOps — Linux, Docker, CI/CD, Kubernetes\n\n` +
+    `Интерактивное древо и прогресс в % доступны в приложении.`;
 
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=1#tg_chat_id=${chatId}`;
 
@@ -6299,17 +6362,13 @@ export async function sendRoadmaps(chatId) {
     inline_keyboard: [
       [
         {
-          text: '🗺 Открыть роадмапы в WebApp',
+          text: 'Открыть роадмапы',
           web_app: { url: webAppUrlWithParams },
         },
       ],
       [
-        { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-        { text: '❓ Тренажёр', callback_data: 'questions' },
-      ],
-      [
-        { text: '🌐 Веб-сайт', url: PUBLIC_WEB_URL },
-        { text: '🏠 Меню', callback_data: 'help' },
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
+        { text: 'Тренажёр', callback_data: 'questions' },
       ],
     ],
   };
@@ -6331,30 +6390,18 @@ export async function sendQuestions(chatId) {
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=1#tg_chat_id=${chatId}`;
 
   const text =
-    `❓ <b>Тренажёр вопросов к собеседованию IT-Старт:</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `55+ реальных вопросов от Т1, Контур, Т-Банк, Directum, Яндекс, Ozon, Сбер, Авито, VK:\n\n` +
-    `• 💻 <b>Frontend:</b> Event Loop, Microtasks, React Fiber\n` +
-    `• ⚙️ <b>Backend:</b> ACID, изоляция PostgreSQL, Goroutines\n` +
-    `• 📱 <b>Mobile:</b> Lifecycle, Coroutines, Swift ARC\n` +
-    `• 🧪 <b>QA:</b> Тест-дизайн, REST API, Playwright\n` +
-    `• ☁️ <b>DevOps:</b> Docker cgroups, CI/CD, Kubernetes\n` +
-    `• 🤖 <b>Data Science:</b> Gradient Descent, ROC-AUC, SQL\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `🎯 <b>Доступны 2 режима:</b> флеш-карточки и симуляция интервью со скрытием ответа!`;
+    `<b>Тренажёр собеседований</b>\n\n` +
+    `55+ реальных вопросов по Frontend, Backend, Mobile, QA, DevOps и Data Science.\n` +
+    `Флеш-карточки и режим проверки ответов доступны в приложении.`;
 
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '🚀 Запустить тренажёр в WebApp', web_app: { url: webAppUrlWithParams } },
+        { text: 'Открыть тренажёр', web_app: { url: webAppUrlWithParams } },
       ],
       [
-        { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-        { text: '🗺 Роадмапы', callback_data: 'roadmaps' },
-      ],
-      [
-        { text: '🌐 Веб-сайт', url: PUBLIC_WEB_URL },
-        { text: '🔔 Подписка', callback_data: 'subscribe' },
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
+        { text: 'Роадмапы', callback_data: 'roadmaps' },
       ],
     ],
   };
@@ -6376,28 +6423,19 @@ export async function sendSite(chatId) {
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=1#tg_chat_id=${chatId}`;
 
   const text =
-    `🚀 <b>Платформа IT-Старт доступна на всех устройствах:</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `🌐 <b>Веб-сайт:</b> ${PUBLIC_WEB_URL}\n` +
-    `✈️ <b>Telegram Mini App:</b> запускается прямо внутри этого чата\n` +
-    `📱 <b>ВКонтакте Mini App:</b> https://vk.com/app54857681\n` +
-    `🐙 <b>Зеркало на GitHub Pages:</b> ${GITHUB_PAGES_URL}\n\n` +
-    `🎯 <b>В платформе доступны:</b>\n` +
-    `• Интерактивные роадмапы со шкалой готовности в %\n` +
-    `• Тренажёр 55+ вопросов к собеседованию с режимом скрытия ответов\n` +
-    `• Каталог стажировок с детальными фильтрами по технологиям и компаниям!`;
+    `<b>IT-Старт</b>\n\n` +
+    `Веб-версия: ${PUBLIC_WEB_URL}\n` +
+    `VK Mini App: https://vk.com/app54857681\n` +
+    `Зеркало: ${GITHUB_PAGES_URL}`;
 
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '🚀 Запустить Telegram WebApp', web_app: { url: webAppUrlWithParams } },
+        { text: 'Открыть приложение', web_app: { url: webAppUrlWithParams } },
       ],
       [
-        { text: '🌐 Открыть сайт', url: PUBLIC_WEB_URL },
-      ],
-      [
-        { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-        { text: '🏢 Компании', callback_data: 'companies' },
+        { text: 'Открыть сайт', url: PUBLIC_WEB_URL },
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
       ],
     ],
   };
@@ -6419,43 +6457,24 @@ export async function sendHelp(chatId) {
   const webAppUrlWithParams = `${WEBAPP_URL}${WEBAPP_URL.includes('?') ? '&' : '?'}tg_chat_id=${chatId}&subscribed=1#tg_chat_id=${chatId}`;
 
   const text =
-    `ℹ️ <b>Команды бота @${BOT_USERNAME}:</b>\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `• /start — Главное меню и панель внизу\n` +
-    `• /notifications — Настройка уведомлений и направлений\n` +
-    `• /vacancies — Каталог с фильтрами (Финтех / IT / Источники)\n` +
-    `• /companies — Работодатели (Финтех и IT-компании)\n` +
-    `• /roadmaps — Карты развития (6 треков)\n` +
-    `• /questions — 55+ вопросов собеседования\n` +
-    `• /subscribe / /unsubscribe — Быстро вкл/выкл пуши\n` +
-    `• /status — Состояние парсера и базы\n` +
-    `• /id — Ваш Telegram Chat ID\n` +
-    `• /scan — Запуск сканирования\n` +
-    `• /site — Веб-платформа без VPN\n` +
-    `• /vk — Официальный бот ВКонтакте\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `🏢 <b>Быстрый переход к компаниям:</b>\n` +
-    `• <b>Финтех:</b> /company_tbank • /company_sber\n` +
-    `• <b>IT:</b> /company_yandex • /company_t1 • /company_kontur • /company_ozon • /company_directum • /company_avito • /company_vk\n\n` +
-    `💻 <b>Направления:</b> /frontend • /backend • /mobile • /data_science • /qa • /devops\n` +
-    `🌐 <b>Веб-сайт:</b> ${PUBLIC_WEB_URL}`;
+    `<b>Команды @${BOT_USERNAME}</b>\n\n` +
+    `/vacancies — каталог стажировок и фильтры\n` +
+    `/companies — работодатели (Финтех и IT)\n` +
+    `/notifications — настройка уведомлений\n` +
+    `/roadmaps — карты развития\n` +
+    `/questions — тренажёр собеседований\n` +
+    `/site — веб-платформа · /id — ваш профиль\n\n` +
+    `Можно также написать название компании или трека: например <code>яндекс</code> или <code>frontend</code>.`;
 
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '🚀 Запустить IT-Старт WebApp', web_app: { url: webAppUrlWithParams } },
+        { text: 'Открыть IT-Старт', web_app: { url: webAppUrlWithParams } },
       ],
       [
-        { text: '💼 Стажировки', callback_data: 'vacancies:all' },
-        { text: '🏢 Компании', callback_data: 'companies' },
-      ],
-      [
-        { text: '🔔 Уведомления', callback_data: 'notify:menu' },
-        { text: '🗺 Роадмапы', callback_data: 'roadmaps' },
-      ],
-      [
-        { text: '❓ Тренажёр', callback_data: 'questions' },
-        { text: '🌐 Веб-сайт', url: PUBLIC_WEB_URL },
+        { text: 'Стажировки', callback_data: 'vacancies:all' },
+        { text: 'Компании', callback_data: 'companies' },
+        { text: 'Уведомления', callback_data: 'notify:menu' },
       ],
     ],
   };
@@ -6574,7 +6593,10 @@ export async function handleCallbackQuery(query) {
 
   await callTelegram('answerCallbackQuery', { callback_query_id: query.id });
 
-  if (data.startsWith('vac:')) {
+  if (data.startsWith('vacfilters:')) {
+    const [, filter = 'all', sourceFilter = 'all'] = data.split(':');
+    return sendVacancyFilters(chatId, filter, sourceFilter, messageId);
+  } else if (data.startsWith('vac:')) {
     const [, filter = 'all', sourceFilter = 'all', pageStr = '0'] = data.split(':');
     return sendVacancies(chatId, filter, Number(pageStr) || 0, sourceFilter, messageId);
   } else if (data === 'vacancies' || data === 'vacancies:all') {
@@ -6621,27 +6643,30 @@ async function pollUpdates() {
   console.log(`🚀 Бот @${BOT_USERNAME} успешно запущен в режиме Long Polling!`);
   console.log(`Нажмите Ctrl+C для остановки.\n`);
 
-  // Ensure Telegram persistent menu button points to live GitHub Pages WebApp (never dead Koyeb 404)
+  // Ensure Telegram profile, menu button, and 5 clean commands match minimalist branding
   if (BOT_TOKEN) {
+    callTelegram('setMyName', { name: 'IT-Старт' }).catch(() => {});
+    callTelegram('setMyShortDescription', {
+      short_description: 'IT-стажировки и Junior-вакансии · роадмапы и тренажёр собеседований',
+    }).catch(() => {});
+    callTelegram('setMyDescription', {
+      description: 'Актуальные стажировки в Яндекс, Т-Банк, Сбер, Ozon, Т1, Контур, Авито, VK и Telegram-каналах.\n\nНажмите «Старт», чтобы открыть каталог или настроить уведомления.',
+    }).catch(() => {});
     callTelegram('setChatMenuButton', {
       menu_button: {
         type: 'web_app',
-        text: 'IT-Старт',
+        text: 'Открыть',
         web_app: { url: WEBAPP_URL },
       },
     }).catch(() => {});
 
     callTelegram('setMyCommands', {
       commands: [
-        { command: 'start', description: 'Главное меню и быстрая панель' },
-        { command: 'vacancies', description: 'Стажировки (Финтех / IT / источники)' },
-        { command: 'companies', description: 'Компании (Финтех и IT-гиганты)' },
-        { command: 'notifications', description: 'Настройка пуш-уведомлений' },
-        { command: 'roadmaps', description: 'Роадмапы по 6 направлениям' },
-        { command: 'questions', description: 'Тренажёр собеседований (55+)' },
-        { command: 'site', description: 'Веб-платформа и Mini App' },
-        { command: 'status', description: 'Статус базы и источников' },
-        { command: 'help', description: 'Справка и команды' },
+        { command: 'start', description: 'Главное меню' },
+        { command: 'vacancies', description: 'Стажировки и вакансии' },
+        { command: 'companies', description: 'Компании' },
+        { command: 'notifications', description: 'Уведомления' },
+        { command: 'help', description: 'Помощь' },
       ],
     }).catch(() => {});
   }
