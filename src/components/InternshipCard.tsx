@@ -343,7 +343,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
 
     return (
       <span
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 shrink-0"
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 whitespace-nowrap shrink-0"
         title={`Формат: ${internship.format}`}
       >
         {icon}
@@ -370,7 +370,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
 
     return (
       <span
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 shrink-0"
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 whitespace-nowrap shrink-0"
         title={note}
       >
         <Clock className="w-3 h-3 opacity-60 shrink-0" />
@@ -454,19 +454,15 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
         </div>
 
         {/* Row 2: Full-width uniform metadata strip (same layout across all cards) */}
-        <div className="flex items-center gap-1.5 flex-wrap mb-3 text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
+        <div className="min-h-[24px] flex items-center gap-1.5 flex-wrap mb-3 text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
           {!isRemoteOnlyLoc && locText && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300 shrink-0">
               <MapPin className="w-3 h-3 opacity-60 shrink-0" />
-              <span className="truncate max-w-[140px] sm:max-w-[180px]">{locText}</span>
+              <span className="truncate max-w-[115px] sm:max-w-[135px]">{locText}</span>
             </span>
           )}
           {renderFormatBadge()}
           {renderRecruitmentChip()}
-          <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0 ml-0.5">
-            <Calendar className="w-3 h-3 opacity-60 shrink-0" />
-            <span>{publishedDateText}</span>
-          </span>
         </div>
 
         {/* Position Title (clean and concise with standardized line-clamp) */}
@@ -539,56 +535,62 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
 
         {/* Source and Actions (fixed-height action bar: zero layout shift on apply click) */}
         <div className="space-y-2.5">
-          <div className="min-h-[20px] flex items-center justify-between gap-2">
-            {isTelegramOrigin ? (
-              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                <a
-                  href={exactPostUrl || src.officialChannelUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openTelegramLinkSmart(exactPostUrl || src.officialChannelUrl, e);
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors truncate max-w-[160px]"
-                  title={
-                    exactPostUrl
-                      ? `Перейти к сообщению в канале ${src.officialChannelHandle}: ${exactPostUrl}`
-                      : `Перейти в канал: ${src.officialChannelHandle}`
-                  }
-                >
-                  <Send className="w-3 h-3 shrink-0 text-sky-600 dark:text-sky-400" />
-                  <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
-                    {src.officialChannelHandle}
-                  </span>
-                </a>
-                {secondarySiteHref && (
+          <div className="min-h-[22px] flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              {isTelegramOrigin ? (
+                <div className="flex items-center gap-1.5 min-w-0 flex-nowrap overflow-hidden">
                   <a
-                    href={secondarySiteHref}
+                    href={exactPostUrl || src.officialChannelUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-black dark:bg-white/10 dark:text-neutral-300 transition-colors shrink-0"
-                    title={`Открыть страницу отклика на сайте: ${secondarySiteHref}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openTelegramLinkSmart(exactPostUrl || src.officialChannelUrl, e);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors truncate min-w-0"
+                    title={
+                      exactPostUrl
+                        ? `Перейти к сообщению в канале ${src.officialChannelHandle}: ${exactPostUrl}`
+                        : `Перейти в канал: ${src.officialChannelHandle}`
+                    }
                   >
-                    <span>Сайт</span>
-                    <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                    <Send className="w-3 h-3 shrink-0 text-sky-600 dark:text-sky-400" />
+                    <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
+                      {src.officialChannelHandle}
+                    </span>
                   </a>
-                )}
-              </div>
-            ) : (
-              <a
-                href={src.badgeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-[11px] font-semibold truncate min-w-0 text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors"
-                title={src.badgeTooltip}
-              >
-                <Globe className="w-3.5 h-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
-                <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
-                  {src.badgeLabel}
-                </span>
-              </a>
-            )}
+                  {secondarySiteHref && (
+                    <a
+                      href={secondarySiteHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-black dark:bg-white/10 dark:text-neutral-300 transition-colors whitespace-nowrap shrink-0"
+                      title={`Открыть страницу отклика на сайте: ${secondarySiteHref}`}
+                    >
+                      <span>Сайт</span>
+                      <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <a
+                  href={src.badgeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold truncate max-w-full text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors"
+                  title={src.badgeTooltip}
+                >
+                  <Globe className="w-3.5 h-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
+                  <span className="truncate underline decoration-neutral-300 dark:decoration-neutral-700">
+                    {src.badgeLabel}
+                  </span>
+                </a>
+              )}
+            </div>
+            <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400 whitespace-nowrap shrink-0">
+              <Calendar className="w-3 h-3 opacity-60 shrink-0" />
+              <span>{publishedDateText}</span>
+            </span>
           </div>
 
           <div className="min-h-[38px] flex items-center justify-end">
@@ -625,42 +627,44 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="w-full flex items-center justify-end gap-1.5 sm:gap-2">
-                {/* Minimalist Tracker Toggle */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    triggerHaptic('selection');
-                    if (isApplied) {
-                      onRemoveApplication?.(internship.id);
-                    } else {
-                      onApplyVacancy?.(internship);
+              <div className="w-full flex items-center justify-between gap-1.5 sm:gap-2">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {/* Minimalist Tracker Toggle */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic('selection');
+                      if (isApplied) {
+                        onRemoveApplication?.(internship.id);
+                      } else {
+                        onApplyVacancy?.(internship);
+                      }
+                    }}
+                    className={`flex items-center gap-1.5 px-3 h-[38px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-transform duration-150 active:scale-95 cursor-pointer ${
+                      isApplied
+                        ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-xs'
+                        : 'liquid-glass-pill hover:bg-white/50 text-neutral-700 dark:text-neutral-300'
+                    }`}
+                    title={
+                      isApplied
+                        ? `Отклик в трекере${appliedDeadline ? ` (${appliedDeadline})` : ''} — нажмите, чтобы убрать`
+                        : 'Отметить отклик в трекере откликов'
                     }
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 cursor-pointer ${
-                    isApplied
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-xs'
-                      : 'liquid-glass-pill hover:bg-white/50 text-neutral-700 dark:text-neutral-300'
-                  }`}
-                  title={
-                    isApplied
-                      ? `Отклик в трекере${appliedDeadline ? ` (${appliedDeadline})` : ''} — нажмите, чтобы убрать`
-                      : 'Отметить отклик в трекере откликов'
-                  }
-                >
-                  <CheckCircle2 className={`w-3.5 h-3.5 ${isApplied ? 'text-white dark:text-neutral-950' : 'text-neutral-400'}`} />
-                  <span className="hidden sm:inline">{isApplied ? 'В откликах' : 'Откликнулся'}</span>
-                </button>
+                  >
+                    <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${isApplied ? 'text-white dark:text-neutral-950' : 'text-neutral-400'}`} />
+                    <span className="hidden sm:inline">{isApplied ? 'В откликах' : 'Откликнулся'}</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleOpenPlan}
-                  className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 liquid-glass-pill hover:bg-white/50 text-neutral-800 dark:text-neutral-200 cursor-pointer"
-                >
-                  <GraduationCap className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
-                  <span>План</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenPlan}
+                    className="flex items-center gap-1.5 px-3.5 sm:px-4 h-[38px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-transform duration-150 active:scale-95 liquid-glass-pill hover:bg-white/50 text-neutral-800 dark:text-neutral-200 cursor-pointer"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 shrink-0 text-neutral-600 dark:text-neutral-400" />
+                    <span>План</span>
+                  </button>
+                </div>
 
                 <a
                   href={primaryApplyHref}
@@ -672,11 +676,11 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                       openTelegramLinkSmart(primaryApplyHref, e);
                     }
                   }}
-                  className="flex items-center gap-1.5 px-4 sm:px-5 py-2 min-h-[38px] rounded-full text-xs font-semibold transition-transform duration-150 active:scale-95 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-900 shadow-xs cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 h-[38px] min-w-[92px] sm:min-w-[98px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-transform duration-150 active:scale-95 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-900 shadow-xs cursor-pointer"
                   title={isTelegramOrigin && exactPostUrl ? `Перейти к посту в Telegram: ${exactPostUrl}` : src.actionLabel}
                 >
-                  <span>{isTelegramOrigin && exactPostUrl ? 'К посту в TG' : 'Отклик'}</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <span>{isTelegramOrigin && exactPostUrl ? 'В TG' : 'Отклик'}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
                 </a>
               </div>
             )}

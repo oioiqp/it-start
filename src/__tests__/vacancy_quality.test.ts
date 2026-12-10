@@ -580,7 +580,7 @@ describe('Vacancy Quality & Link Integrity Verification', () => {
 
       expect(html).toContain('https://t.me/young_june');
       expect(html).toContain('https://t.me/young_june/3706');
-      expect(html).toContain('К посту');
+      expect(html).toContain('В TG');
       expect(html).toContain('https://youngjunior.ru/python/jobs/128798');
     });
 
@@ -712,9 +712,31 @@ describe('Vacancy Quality & Link Integrity Verification', () => {
         })
       );
 
-      expect(cardHtml).toContain('К посту в TG');
+      expect(cardHtml).toContain('В TG');
+      expect(cardHtml).toContain('whitespace-nowrap');
+      expect(cardHtml).toContain('h-[38px]');
       expect(cardHtml).toContain('href="https://t.me/young_june/3706"');
       expect(cardHtml).toContain('href="https://youngjunior.ru/python/jobs/128798"');
+
+      const siteVacancyCardHtml = renderToString(
+        React.createElement(InternshipCard, {
+          internship: {
+            ...tgVacancyWithSite,
+            id: 'site-cta-parity',
+            sourceType: 'portal' as const,
+            sourceChannel: 'hh.ru',
+            sourcePostUrl: undefined,
+            applyUrl: 'https://hh.ru/vacancy/123456',
+          },
+          userProgress: progress,
+          roadmapTopics: [],
+          questions: [],
+          onOpenPlan: () => {},
+        })
+      );
+      expect(siteVacancyCardHtml).toContain('Отклик');
+      expect(siteVacancyCardHtml).toContain('whitespace-nowrap');
+      expect(siteVacancyCardHtml).toContain('h-[38px]');
 
       const modalHtml = renderToString(
         React.createElement(InternshipModal, {

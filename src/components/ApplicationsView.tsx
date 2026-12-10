@@ -627,11 +627,11 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => openTelegramLinkSmart(tgPostUrl, e)}
-                          className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-neutral-900 shadow-xs cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-neutral-900 shadow-xs cursor-pointer"
                           title={`Открыть сообщение в Telegram: ${tgPostUrl}`}
                         >
                           <span>К посту в TG</span>
-                          <ExternalLink className="w-3 h-3" />
+                          <ExternalLink className="w-3 h-3 shrink-0" />
                         </a>
                       </>
                     ) : (
@@ -639,10 +639,10 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                         href={app.applyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-neutral-900 shadow-xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-neutral-900 shadow-xs cursor-pointer"
                       >
                         <span>Сайт подачи</span>
-                        <ExternalLink className="w-3 h-3" />
+                        <ExternalLink className="w-3 h-3 shrink-0" />
                       </a>
                     )}
                   </div>

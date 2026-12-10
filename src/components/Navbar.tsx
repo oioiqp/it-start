@@ -76,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           title="IT-Старт Главная"
         >
           <img
-            src={`${import.meta.env.BASE_URL}icon-192.png`}
+            src={`${import.meta.env.BASE_URL}icon-192.png?v=3`}
             alt="IT-Старт"
             className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shadow-xs ring-1 ring-black/10 dark:ring-white/15 transition-transform duration-200 group-hover:scale-105"
           />

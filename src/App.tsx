@@ -1596,7 +1596,7 @@ export function App() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <img
-              src={`${import.meta.env.BASE_URL}icon-192.png`}
+              src={`${import.meta.env.BASE_URL}icon-192.png?v=3`}
               alt="IT-Старт"
               className="w-8 h-8 rounded-xl object-cover shadow-xs ring-1 ring-black/10 dark:ring-white/15"
             />
