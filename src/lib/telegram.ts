@@ -385,13 +385,13 @@ export async function sendTelegramMessage(
     }
   }
 
-  // 2. Client has no local bot token -> attempt sending via backend /notify on Koyeb
+  // 2. Client has no local bot token -> attempt sending via backend /notify on Render
   try {
     const notifyBaseUrl =
       (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BACKEND_URL) ||
-      (typeof import.meta !== 'undefined' && import.meta.env?.VITE_KOYEB_URL) ||
       (typeof import.meta !== 'undefined' && import.meta.env?.VITE_RENDER_URL) ||
-      'https://it-start-bot.koyeb.app';
+      (typeof import.meta !== 'undefined' && import.meta.env?.VITE_KOYEB_URL) ||
+      'https://it-start-bot.onrender.com';
 
     const notifyRes = await fetch(`${notifyBaseUrl.replace(/\/+$/, '')}/notify`, {
       method: 'POST',

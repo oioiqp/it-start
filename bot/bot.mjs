@@ -81,15 +81,21 @@ if (dns.setDefaultResultOrder) {
 }
 
 const rawCliToken = process.argv.slice(2).find((arg) => typeof arg === 'string' && !arg.startsWith('-')) || '';
-export const BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || rawCliToken).trim().replace(/^['"]|['"]$/g, '');
+export const BOT_TOKEN = (
+  process.env.TELEGRAM_BOT_TOKEN ||
+  process.env.TG_BOT_TOKEN ||
+  process.env.BOT_TOKEN ||
+  rawCliToken
+).trim().replace(/^['"]|['"]$/g, '');
 const GITHUB_PAGES_URL = 'https://oioiqp.github.io/it-start/';
 export const BACKEND_URL =
+  process.env.RENDER_EXTERNAL_URL ||
+  process.env.RENDER_URL ||
+  process.env.BACKEND_URL ||
+  process.env.PUBLIC_URL ||
   process.env.KOYEB_PUBLIC_URL ||
   (process.env.KOYEB_PUBLIC_DOMAIN ? `https://${process.env.KOYEB_PUBLIC_DOMAIN.replace(/\/+$/, '')}/` : '') ||
-  process.env.PUBLIC_URL ||
-  process.env.BACKEND_URL ||
-  process.env.RENDER_URL ||
-  'https://it-start-bot.koyeb.app/';
+  'https://it-start-bot.onrender.com/';
 export const RENDER_URL = BACKEND_URL;
 export const PUBLIC_WEB_URL =
   process.env.WEBAPP_URL ||
@@ -1633,6 +1639,14 @@ export const server = http.createServer(async (req, res) => {
         channelsCount: ALL_TARGET_TG_CHANNELS.length,
         websitesCount: CAREER_WEBSITES_DATA.length,
         lastScan: LAST_SCAN_STATUS,
+        tg: {
+          bot: 'IT-Старт Telegram Бот',
+          username: BOT_USERNAME,
+          status: BOT_TOKEN ? 'active' : 'fallback',
+          mode: BOT_TOKEN ? 'live' : 'fallback',
+          tokenConfigured: Boolean(BOT_TOKEN),
+          subscribersCount: tgSubscribers.size,
+        },
         vk: vkInfo,
       })
     );

@@ -20,9 +20,9 @@ import { getSavedBotToken, sendTelegramMessage } from '../lib/telegram';
 
 export const BACKEND_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BACKEND_URL) ||
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_KOYEB_URL) ||
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_RENDER_URL) ||
-  'https://it-start-bot.koyeb.app';
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_KOYEB_URL) ||
+  'https://it-start-bot.onrender.com';
 
 export const RENDER_URL = BACKEND_URL;
 

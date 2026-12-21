@@ -218,13 +218,13 @@ export async function sendVkMessage(
       messageId: typeof data.response === 'number' ? data.response : data.response?.[0]?.message_id || 1,
     };
   } catch (err: any) {
-    // In browser with CORS restrictions on direct api.vk.com, proxy through Koyeb server
+    // In browser with CORS restrictions on direct api.vk.com, proxy through Render server
     try {
       const notifyBaseUrl =
         (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BACKEND_URL) ||
-        (typeof import.meta !== 'undefined' && import.meta.env?.VITE_KOYEB_URL) ||
         (typeof import.meta !== 'undefined' && import.meta.env?.VITE_RENDER_URL) ||
-        'https://it-start-bot.koyeb.app';
+        (typeof import.meta !== 'undefined' && import.meta.env?.VITE_KOYEB_URL) ||
+        'https://it-start-bot.onrender.com';
 
       const renderRes = await fetch(`${notifyBaseUrl.replace(/\/+$/, '')}/notify`, {
         method: 'POST',
@@ -270,9 +270,9 @@ export async function autoDetectVkPeerId(): Promise<{
   try {
     const serverUrl =
       (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BACKEND_URL) ||
-      (typeof import.meta !== 'undefined' && import.meta.env?.VITE_KOYEB_URL) ||
       (typeof import.meta !== 'undefined' && import.meta.env?.VITE_RENDER_URL) ||
-      'https://it-start-bot.koyeb.app';
+      (typeof import.meta !== 'undefined' && import.meta.env?.VITE_KOYEB_URL) ||
+      'https://it-start-bot.onrender.com';
     const res = await fetch(`${serverUrl.replace(/\/+$/, '')}/vk/latest-user`);
     if (res.ok) {
       const data = await res.json();

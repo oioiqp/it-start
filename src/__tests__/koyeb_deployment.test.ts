@@ -286,12 +286,12 @@ describe('Koyeb Deployment & Health Check Parity Suite', () => {
     });
   });
 
-  describe('7. Frontend Koyeb URL Compatibility', () => {
-    it('subscriptionService points to Koyeb by default with RENDER_URL alias', async () => {
+  describe('7. Frontend Backend URL Compatibility', () => {
+    it('subscriptionService points to Render by default with RENDER_URL alias', async () => {
       const subService = await import('../services/subscriptionService');
       expect(subService.BACKEND_URL).toBeDefined();
       expect(subService.RENDER_URL).toBe(subService.BACKEND_URL);
-      expect(subService.BACKEND_URL).toContain('koyeb.app');
+      expect(subService.BACKEND_URL).toContain('onrender.com');
     });
   });
 });

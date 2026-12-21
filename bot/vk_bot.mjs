@@ -135,12 +135,13 @@ export const VK_API_VERSION = '5.199';
 export const VK_API_BASE = 'https://api.vk.com/method';
 export const GITHUB_PAGES_URL = 'https://oioiqp.github.io/it-start/';
 export const BACKEND_URL =
+  process.env.RENDER_EXTERNAL_URL ||
+  process.env.RENDER_URL ||
+  process.env.BACKEND_URL ||
+  process.env.PUBLIC_URL ||
   process.env.KOYEB_PUBLIC_URL ||
   (process.env.KOYEB_PUBLIC_DOMAIN ? `https://${process.env.KOYEB_PUBLIC_DOMAIN.replace(/\/+$/, '')}/` : '') ||
-  process.env.PUBLIC_URL ||
-  process.env.BACKEND_URL ||
-  process.env.RENDER_URL ||
-  'https://it-start-bot.koyeb.app/';
+  'https://it-start-bot.onrender.com/';
 export const RENDER_URL = BACKEND_URL;
 export const PUBLIC_WEB_URL =
   process.env.WEBAPP_URL ||
